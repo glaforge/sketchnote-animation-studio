@@ -1,0 +1,15 @@
+[project]
+name = "sketchnote-animation"
+version = "0.1.0"
+description = "Sketchnote animation pipelines (SVG vector animation and Nano Banana / Gemini Omni generative video)"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=2.0",
+    "opencv-python>=4.10",
+    "resvg-py>=0.5",
+    "scikit-image>=0.25",
+    "scipy>=1.14",
+]
+
+[tool.uv]
+package = false

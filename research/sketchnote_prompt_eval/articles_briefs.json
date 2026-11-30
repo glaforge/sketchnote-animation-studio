@@ -1,0 +1,552 @@
+{
+  "generated_at": "2026-11-28",
+  "reference_sketchnote_audit": {
+    "05_agent_skills_in_practice": {
+      "input_path": "inputs/05_agent_skills_in_practice.jpg",
+      "dimensions": [5504, 3072],
+      "aspect_ratio": 1.792,
+      "border_median_rgb": [254, 254, 254],
+      "near_white_pct_ge_250": 72.4,
+      "orig_paper_hex": "#fdfdfd",
+      "layout": "Centered ribbon title + 2 corner doodles + 2x2 rounded card grid + footer pill",
+      "banner_cw_frac": 0.663,
+      "banner_zoom_ratio": 1.508,
+      "body_cw_frac_range": [0.4828, 0.5167],
+      "body_zoom_ratio_range": [1.935, 2.071],
+      "svg_path_count": 4207,
+      "svg_kb": 1210.21,
+      "resvg_render_ms": 313.06,
+      "ink_reveal_coverage_pct": 99.9807,
+      "white_bg_ssim": 0.98434,
+      "strengths": [
+        "Wide pure-white gutters prevent neighboring ink leakage in zoom crops",
+        "Sparse #111111 fineliner ink (~4.2k SVG paths) keeps vectorization fast and crisp",
+        "Pastel marker highlights tucked cleanly behind headers, pills, and icons",
+        "Roomy cards with concise 3-8 word bullets yield zero AI text garbling"
+      ]
+    },
+    "06_mcp_apps_antigravity": {
+      "input_path": "inputs/06_mcp_apps_antigravity.jpg",
+      "dimensions": [1024, 571],
+      "aspect_ratio": 1.793,
+      "border_median_rgb": [255, 255, 255],
+      "near_white_pct_ge_250": 72.4,
+      "orig_paper_hex_4k_upscaled": "#f9f4f0",
+      "layout": "Centered title + split subtitle + 2x2 rounded card grid",
+      "banner_cw_frac": 0.5958,
+      "banner_zoom_ratio": 1.678,
+      "body_cw_frac_range": [0.5427, 0.5474],
+      "body_zoom_ratio_range": [1.827, 1.843],
+      "svg_path_count": 4238,
+      "svg_kb": 1134.58,
+      "resvg_render_ms": 284.57,
+      "ink_reveal_coverage_pct": 99.9743,
+      "white_bg_ssim": 0.98672,
+      "strengths": [
+        "Clean 2x2 grid with wide horizontal and vertical white gutters",
+        "Compact header + split subtitle allow 1.68x-2.40x zoom across header elements",
+        "High-contrast ink + pastel washes produce 99.97% reveal coverage in 285ms"
+      ],
+      "watchout": "4K-upscaled master shifted paper slightly warm (#f9f4f0); prompts must enforce pure #FFFFFF"
+    },
+    "01_dss_okrs": {
+      "input_path": "inputs/01_dss_okrs.jpg",
+      "dimensions": [1024, 764],
+      "aspect_ratio": 1.34,
+      "border_median_rgb": [255, 255, 255],
+      "near_white_pct_ge_250": 60.5,
+      "orig_paper_hex": "#fdfdfd",
+      "layout": "Central cloud hub + 3 radial branches (O1, O2, O3)",
+      "cw_frac_range": [0.4198, 0.6198],
+      "zoom_ratio_range": [1.613, 2.382],
+      "svg_path_count": 22752,
+      "svg_kb": 6460.46,
+      "resvg_render_ms": 657.33,
+      "ink_reveal_coverage_pct": 99.9207,
+      "white_bg_ssim": 0.97826,
+      "notes": [
+        "Radial clusters achieve strong 1.61x-2.38x zoom",
+        "Higher text density yields 5.4x more SVG paths (22,752) and slower resvg (657ms)",
+        "Dense prose caused minor AI typos/clipping (e.g., 'while imprc', 'via alw', 'KR 2.3' edge clip, duplicate 'KR 3.3')"
+      ]
+    },
+    "07_sketchnote_studio_9x16": {
+      "input_path": "inputs/07_sketchnote_studio_9x16.jpg",
+      "dimensions": [1536, 2752],
+      "aspect_ratio": 0.558,
+      "border_median_rgb": [255, 255, 253],
+      "near_white_pct_ge_250": 67.8,
+      "orig_paper_hex": "#faf7f2",
+      "layout": "Full-width banner + 4 full-width stacked horizontal cards + full-width footer",
+      "cw_frac_range": [0.9204, 0.9528],
+      "zoom_ratio_range": [1.05, 1.087],
+      "svg_path_count": 4989,
+      "svg_kb": 1352.62,
+      "resvg_render_ms": 314.75,
+      "ink_reveal_coverage_pct": 99.9727,
+      "white_bg_ssim": 0.9829,
+      "failure_analysis": [
+        "Cards span nearly full width with only 8px left/right margins in 1080x1920 normalized space",
+        "Aspect-locked 9:16 zoom boxes cannot crop tighter horizontally without slicing card borders, forcing cw/W = 0.920-0.953 (1.05x-1.09x zoom)",
+        "Minor glyph error ('Opx-Drift' instead of '0px-Drift') and warm cream paper (#faf7f2)",
+        "Fix: enforce 2-column staggered bento or zig-zag winding layout (<= 46% width per card) with a clear vertical center white gutter"
+      ]
+    }
+  },
+  "articles": [
+    {
+      "slug": "quanta_ai_math",
+      "title": "The AI Revolution in Math Has Arrived",
+      "author": "Konstantin Kakaes",
+      "publication": "Quanta Magazine",
+      "date": "April 13, 2026",
+      "source_url": "https://www.quantamagazine.org/the-ai-revolution-in-math-has-arrived-20260413/",
+      "short_url": "quantamagazine.org/the-ai-revolution-in-math-has-arrived-20260413",
+      "core_thesis": "Following 2025 Olympiad breakthroughs and accelerating into 2026, AI systems such as LLMs and AlphaEvolve have become active research collaborators that uncover hidden mathematical structures and publishable proofs, even as mathematicians debate formal verification, student training, and math's artistic essence.",
+      "sections": [
+        {
+          "order": 1,
+          "title": "2025-2026 Inflection Point",
+          "bullets": [
+            "July 2025: AI models solved 5/6 problems at the International Mathematical Olympiad (IMO).",
+            "Feb 2026 First Proof challenge: AI solved >50% of 10 fresh research questions in 1 week.",
+            "Terence Tao & Daniel Litt: math shifts from 1 problem at a time to thousands at scale."
+          ],
+          "doodle_metaphor": "Olympiad medal morphing into an upward milestone timeline (2025 IMO 5/6 -> 2026 First Proof >5/10).",
+          "verbatim_tokens": [
+            "July 2025",
+            "5/6",
+            "International Mathematical Olympiad",
+            "Feb 2026",
+            "First Proof",
+            "10",
+            "Terence Tao",
+            "Daniel Litt",
+            "OpenAI",
+            "Google",
+            "Harmonic",
+            "Axiom Math"
+          ]
+        },
+        {
+          "order": 2,
+          "title": "AlphaEvolve: Scale & Serendipity",
+          "bullets": [
+            "AlphaEvolve uses Gemini + genetic algorithms to evolve Python code (~50-100s lines).",
+            "Tested 67 math problems: 23 improved best-known bounds, 36 matched (arXiv:2511.02864).",
+            "Bruhat intervals in permutation groups revealed hidden hypercubes (50 years unnoticed) at n = 2^k (16 = 2^4)."
+          ],
+          "doodle_metaphor": "DNA evolutionary loop turning {} Python code into a 4D hypercube wireframe (n = 2^4).",
+          "verbatim_tokens": [
+            "AlphaEvolve",
+            "Gemini",
+            "Python",
+            "67",
+            "23",
+            "36",
+            "Javier Gómez-Serrano",
+            "Adam Wagner",
+            "Bogdan Georgiev",
+            "Bruhat",
+            "hypercubes",
+            "50 years",
+            "Geordie Williamson",
+            "Jordan Ellenberg",
+            "Nicolás Libedinsky",
+            "José Simental",
+            "David Plaza"
+          ]
+        },
+        {
+          "order": 3,
+          "title": "LLM Sparring & Nesterov Proof",
+          "bullets": [
+            "LLMs act as creative conversation partners despite weird mistakes (Johannes Schmitt).",
+            "Ernest Ryu played verifier with ChatGPT to solve Yurii Nesterov's 1983 conjecture (42 years open) in 12 hours + follow-up (arXiv:2510.23513).",
+            "Ravi Vakil + DeepThink & FullProof proved sphere-to-flag-variety embeddings (arXiv:2601.07222)."
+          ],
+          "doodle_metaphor": "Ping-pong speech bubbles between a human with magnifying glass (verifier) and LLM beside a gradient-descent valley curve.",
+          "verbatim_tokens": [
+            "Johannes Schmitt",
+            "Ernest Ryu",
+            "ChatGPT",
+            "verifier",
+            "1983",
+            "Yurii Nesterov",
+            "42 years",
+            "12 hours",
+            "Ravi Vakil",
+            "DeepThink",
+            "FullProof"
+          ]
+        },
+        {
+          "order": 4,
+          "title": "Slop, Formal Proof & Pedagogy",
+          "bullets": [
+            "Risk: an 'ocean of slop' overwhelming journals (Joel David Hamkins, Daniel Litt).",
+            "Shield: autoformalization—AI converts proofs to computer-checked formal logic (Terence Tao).",
+            "Pedagogy: AI solves homework instantly, risking students' 'mental muscles' (Ken Ono, Hamkins)."
+          ],
+          "doodle_metaphor": "Checkmark verification shield blocking waves of sloppy papers, paired with a brain/dumbbell icon.",
+          "verbatim_tokens": [
+            "ocean of slop",
+            "Joel David Hamkins",
+            "autoformalization",
+            "Ken Ono",
+            "Axiom",
+            "mental muscles",
+            "LaTeX"
+          ]
+        },
+        {
+          "order": 5,
+          "title": "Science, Art & Math's Everests",
+          "bullets": [
+            "Tao: AIs are 'jumping robots' clearing 6-foot walls, not planning routes up Mount Everest.",
+            "Igor Pak: classic mysteries like whether pi + e is a fraction may stay open for centuries.",
+            "Akshay Venkatesh: math is both science and art—human values & beauty must endure."
+          ],
+          "doodle_metaphor": "Tiny spring-legged robot leaping a short wall beside a towering Mount Everest peak (pi + e) and a paintbrush/compass.",
+          "verbatim_tokens": [
+            "jumping robots",
+            "6-foot",
+            "Mount Everest",
+            "Igor Pak",
+            "π + e",
+            "Akshay Venkatesh",
+            "Fields Medal"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "knowledge_repr",
+      "title": "When AI Becomes a Documentation Consumer",
+      "author": "Florence Venisse",
+      "publication": "CoffeeCup.tech (Docs & AI)",
+      "date": "October 19, 2026",
+      "source_url": "https://www.coffeecup.tech/docs/tw_withAI/knowledge_representations/",
+      "short_url": "coffeecup.tech/docs/tw_withAI/knowledge_representations",
+      "core_thesis": "Rather than manually maintaining duplicate 'Markdown Twin' documentation corpora that inevitably drift, teams should derive AI-oriented knowledge representations automatically from governed authoritative sources with explicit metadata and relationships.",
+      "sections": [
+        {
+          "order": 1,
+          "title": "New Machine Audience",
+          "bullets": [
+            "AI is now a documentation consumer (RAG, chatbots, coding agents), not just a writing tool.",
+            "Humans rely on visual chrome; machines need provenance, dates, versions, lifecycle & concept links.",
+            "Representation is an architecture choice—keep full context rather than stripping tokens blindly."
+          ],
+          "doodle_metaphor": "Split reader diagram: human eye viewing a styled doc page vs. robot/gear parsing structured metadata tags.",
+          "verbatim_tokens": [
+            "documentation consumer",
+            "RAG",
+            "Same knowledge. Different consumers.",
+            "provenance",
+            "lifecycle status"
+          ]
+        },
+        {
+          "order": 2,
+          "title": "The Twin Trap & llms.txt",
+          "bullets": [
+            "Markdown Twin strips HTML noise; llms.txt (Jeremy Howard, 2024; v2 August 2026) guides agents (neutral for Google Search).",
+            "Problem 1: extracting & converting across Confluence, reStructuredText, AsciiDoc, Markdown.",
+            "Problems 2 & 3: manual Twins duplicate flaws, drift independently, and create ownership gaps."
+          ],
+          "doodle_metaphor": "Forking paths where Human Docs updates upward and AI Twin veers off to DRIFT with a != warning badge.",
+          "verbatim_tokens": [
+            "Markdown Twin",
+            "llms.txt",
+            "2024",
+            "August 2026",
+            "Jeremy Howard",
+            "drift",
+            "Confluence",
+            "reStructuredText",
+            "AsciiDoc"
+          ]
+        },
+        {
+          "order": 3,
+          "title": "Derive, Don't Duplicate",
+          "bullets": [
+            "Principle: keep 1 authoritative source and derive machine representations via controlled pipelines.",
+            "4 layers: Knowledge, Presentation, Representation, Consumption.",
+            "Reuse existing metadata + enrich via YAML (Schema.org), visible blocks, or MCP; prefer Mermaid over PNG."
+          ],
+          "doodle_metaphor": "4-layer stack (Knowledge, Representation, Presentation, Consumption) fed by a gear-driven Derive pipeline arrow.",
+          "verbatim_tokens": [
+            "Derive, don't duplicate",
+            "Knowledge layer",
+            "Presentation layer",
+            "Representation layer",
+            "Consumption layer",
+            "JSON-LD",
+            "Schema.org",
+            "Mermaid",
+            "MCP",
+            "Docusaurus"
+          ]
+        },
+        {
+          "order": 4,
+          "title": "Three Derivation Patterns",
+          "bullets": [
+            "Single-Source Derivation: 1 authoritative source -> transform spec -> 1 AI representation.",
+            "Knowledge Aggregation: Confluence + Git repo + shared metadata -> unified AI layer.",
+            "Multi-Representation Publishing: governed foundation -> Human docs + AI output + Search."
+          ],
+          "doodle_metaphor": "Three compact micro-flowcharts side by side (1 -> 1, N -> 1, 1 -> N).",
+          "verbatim_tokens": [
+            "Single-Source Derivation",
+            "Knowledge Aggregation",
+            "Multi-Representation Publishing",
+            "docs-as-data",
+            "docs-as-code"
+          ]
+        },
+        {
+          "order": 5,
+          "title": "Governance & Emerging Standards",
+          "bullets": [
+            "Govern metadata with controlled vocabularies, schemas, validation, ownership & retirement rules.",
+            "Technical writers act as knowledge architects qualifying sources and validating pipelines.",
+            "Emerging specs: Google's Open Knowledge Format (OKF v0.2, June 2026) & LangChain's OpenWiki CLI."
+          ],
+          "doodle_metaphor": "Architect compass/ruler beside a YAML card stamped OKF v0.2 linked to an OpenWiki node graph.",
+          "verbatim_tokens": [
+            "Open Knowledge Format (OKF)",
+            "OKF v0.2",
+            "June 2026",
+            "OpenWiki",
+            "LangChain",
+            "Florence Venisse",
+            "CoffeeCup.tech"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "whats_worth_doing",
+      "title": "Now I Can Do Anything – So What's Worth Doing?",
+      "author": "Tom Greenaway",
+      "publication": "tomgreenaway.com",
+      "date": "26 Nov, 2026",
+      "source_url": "https://tomgreenaway.com/blog/whats-worth-doing",
+      "short_url": "tomgreenaway.com/blog/whats-worth-doing",
+      "core_thesis": "Because AI coding agents make building software nearly effortless and remove time scarcity as a natural filter, creators must consciously practice minimalism and learn to say 'no' to feature creep to protect product clarity and user attention.",
+      "sections": [
+        {
+          "order": 1,
+          "title": "When Code Is Free",
+          "bullets": [
+            "Bill Gates: 'We may need to develop the taste to actually not use technology to its maximum.'",
+            "Gemini Neon, Gemini Argon, Antigravity, and Claude Code let creators will software into existence.",
+            "Reality check: 'when code is free, feature creep is automatic.'"
+          ],
+          "doodle_metaphor": "Magic wand / laptop overflowing with {} code blocks and + feature bubbles spilling over a cup.",
+          "verbatim_tokens": [
+            "Bill Gates",
+            "Gemini Neon",
+            "Gemini Argon",
+            "Antigravity",
+            "Claude Code",
+            "feature creep"
+          ]
+        },
+        {
+          "order": 2,
+          "title": "The Paris 3D Demo Spiral",
+          "bullets": [
+            "Started simple: Paris in 3D buildings, monuments & Metro in Gemini Argon.",
+            "Ballooned into walking tours, nationality quiz, les grandes lignes, weather, marathons (Race Condition), plus Sydney, Rio, San Francisco, New York, Zurich, Warsaw.",
+            "Lesson: had to say 'no' to colleagues—and to himself."
+          ],
+          "doodle_metaphor": "Eiffel Tower + Metro icon surrounded by spiraling feature tags (+ Weather, + Trains, + 6 Cities) halted by a bold NO sign.",
+          "verbatim_tokens": [
+            "Paris in 3D",
+            "les grandes lignes",
+            "Sydney",
+            "Rio",
+            "San Francisco",
+            "New York",
+            "Zurich",
+            "Warsaw",
+            "Race Condition"
+          ]
+        },
+        {
+          "order": 3,
+          "title": "Why Constraints Helped Products",
+          "bullets": [
+            "Effort and time used to be the natural brake pedal on bad or distracting ideas.",
+            "Every bolted-on setting dilutes a product's soul; users genuinely appreciate clarity (less is more).",
+            "Minimalism in Duet (2019 10 Lessons): two spinning vessels on a ring, grasped from 5 feet away."
+          ],
+          "doodle_metaphor": "Car brake pedal beside a crisp circle with two small spinning dots (Duet) contrasting against a cluttered gear-filled box.",
+          "verbatim_tokens": [
+            "Duet",
+            "2019",
+            "10 Lessons from Duet",
+            "less is more",
+            "5 feet"
+          ]
+        },
+        {
+          "order": 4,
+          "title": "The Power of Saying 'No'",
+          "bullets": [
+            "Time scarcity used to enforce focus for free; now the discipline must come from us.",
+            "Steve Jobs / Tim Cook: focus means saying no to 100 other good ideas.",
+            "Hardest skill today: hitting delete on a working 10-minute AI prototype that muddies the core."
+          ],
+          "doodle_metaphor": "Scissors / trash bin cutting away a shiny 10-min prototype branch while safeguarding a central North Star diamond.",
+          "verbatim_tokens": [
+            "Steve Jobs",
+            "Tim Cook",
+            "Apple",
+            "10 minutes",
+            "Say 'No'"
+          ]
+        },
+        {
+          "order": 5,
+          "title": "Five Filters for Focus",
+          "bullets": [
+            "One sentence test (cut '...and it also...') & Over the shoulder test (5 seconds clarity).",
+            "Count maintenance & attention cost, not build cost—user attention is finite.",
+            "Keep a 'not now' folder & prototype to throw away on disposable branches."
+          ],
+          "doodle_metaphor": "Funnel filtering 5 mini doodles: 1-line card, 5s stopwatch/eye, 'not now' folder, and pruned branch.",
+          "verbatim_tokens": [
+            "one sentence",
+            "over the shoulder",
+            "5 seconds",
+            "not now",
+            "Prototype to throw away",
+            "focus is everything"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "embeddinggemma_search",
+      "title": "In-browser semantic search with EmbeddingGemma",
+      "author": "Guillaume Laforge",
+      "publication": "glaforge.dev",
+      "date": "September 8, 2025",
+      "source_url": "https://glaforge.dev/posts/2025/09/08/in-browser-semantic-search-with-embeddinggemma/",
+      "short_url": "glaforge.dev/posts/2025/09/08/in-browser-semantic-search-with-embeddinggemma",
+      "core_thesis": "Combining Google's compact EmbeddingGemma model (308M parameters) with HuggingFace Transformers.js and a GitHub Actions weight-bundling build enables a private, offline-capable, zero-server-cost semantic search app running entirely in the browser.",
+      "sections": [
+        {
+          "order": 1,
+          "title": "Why Client-Side AI Search?",
+          "bullets": [
+            "Privacy: queries and documents never leave the user's device.",
+            "Zero server costs: no GPU backend—static files hosted on Firebase Hosting (or GitHub Pages).",
+            "Low latency & Offline-first: instant local ranking once cached in browser."
+          ],
+          "doodle_metaphor": "Browser window with padlock (Privacy), crossed-out cloud server ($0), and offline lightning bolt.",
+          "verbatim_tokens": [
+            "Privacy",
+            "Zero server costs",
+            "Low latency",
+            "Offline-first",
+            "Firebase Hosting",
+            "GitHub Pages"
+          ]
+        },
+        {
+          "order": 2,
+          "title": "EmbeddingGemma + Transformers.js Engine",
+          "bullets": [
+            "EmbeddingGemma (308M params, Gemma 3 base): SOTA <500M on MTEB, 100+ languages, <200MB quantized (q4).",
+            "Matryoshka Representation Learning (MRL): 768 dims truncatable to 512 / 256 / 128.",
+            "Transformers.js (@huggingface/transformers) handles tokenizer, cache & browser execution."
+          ],
+          "doodle_metaphor": "Nested Matryoshka dolls (768 -> 128) beside a <200MB q4 chip and HuggingFace/JS gear icon.",
+          "verbatim_tokens": [
+            "EmbeddingGemma",
+            "308M",
+            "Gemma 3",
+            "MTEB",
+            "100+",
+            "<200MB",
+            "q4",
+            "Matryoshka Representation Learning (MRL)",
+            "768",
+            "512",
+            "256",
+            "128",
+            "Transformers.js",
+            "HuggingFace"
+          ]
+        },
+        {
+          "order": 3,
+          "title": "Core Pipeline in embeddingService.ts",
+          "bullets": [
+            "Singleton init(): AutoTokenizer.from_pretrained('/model/') & AutoModel.from_pretrained(..., { dtype: 'q4' }).",
+            "Required prefixes: 'task: search result | query: ' & 'title: none | text: '.",
+            "embed(): tokenize -> sentence_embedding -> matmul with transpose to rank docs."
+          ],
+          "doodle_metaphor": "3-stage flowchart (Prefix + Tokenize -> Model (q4) -> matmul Similarity Matrix).",
+          "verbatim_tokens": [
+            "embeddingService.ts",
+            "AutoTokenizer.from_pretrained",
+            "AutoModel.from_pretrained",
+            "dtype: \"q4\"",
+            "task: search result | query: ",
+            "title: none | text: ",
+            "sentence_embedding",
+            "matmul",
+            "Vite",
+            "React",
+            "Tailwind CSS"
+          ]
+        },
+        {
+          "order": 4,
+          "title": "Visualizing 128-Dim Fingerprints",
+          "bullets": [
+            "Displays a colored cell strip of the first 128 dimensions (MRL) for each query and document.",
+            "Color intensity shows vector values so matching semantic patterns stand out visually.",
+            "UI vibe-coded with Google AI Studio and Gemini CLI."
+          ],
+          "doodle_metaphor": "Two aligned color-heatmap barcode strips (Query 128d vs Doc 128d) linked by matching column highlights (≈).",
+          "verbatim_tokens": [
+            "128",
+            "768",
+            "MRL",
+            "Google AI Studio",
+            "Gemini CLI"
+          ]
+        },
+        {
+          "order": 5,
+          "title": "CI/CD Model-Bundling & Demo",
+          "bullets": [
+            "Weights are too large for Git; GitHub Actions runs git-lfs to clone onnx-community/embeddinggemma-300m-ONNX into public/model.",
+            "npm ci && npm run build packages weights into dist -> deploys to Firebase Hosting.",
+            "Live Demo: embedding-gemma.web.app | Repo: github.com/glaforge/embedding-gemma-semantic-search."
+          ],
+          "doodle_metaphor": "CI/CD conveyor (git-lfs clone -> Vite build dist -> Firebase flame rocket).",
+          "verbatim_tokens": [
+            "GitHub Actions",
+            "git-lfs",
+            "onnx-community/embeddinggemma-300m-ONNX",
+            "public/model",
+            "npm ci && npm run build",
+            "https://embedding-gemma.web.app/",
+            "https://github.com/glaforge/embedding-gemma-semantic-search",
+            "Guillaume Laforge",
+            "September 8, 2025"
+          ]
+        }
+      ]
+    }
+  ]
+}

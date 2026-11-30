@@ -1,0 +1,28 @@
+# Python / virtual environment
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# macOS / OS
+.DS_Store
+
+# Generated inputs, intermediates, and animation outputs
+inputs/
+inputs_4k/
+sections/
+results/
+
+results_svg/*
+!results_svg/svg_exploration_report.md
+
+results_omni/*
+!results_omni/phase4_report.md
+
+# Prompt evaluation generated images
+research/sketchnote_prompt_eval/r1/
+research/sketchnote_prompt_eval/r2/
+
+# Loose generated sketchnote copy
+sketchnote_project_summary_9x16.jpg
