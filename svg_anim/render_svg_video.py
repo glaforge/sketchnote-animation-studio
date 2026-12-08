@@ -1,4 +1,19 @@
 #!/usr/bin/env python3
+
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 """Deterministically render timeline.json + <slug>_structured.svg to 1080p 24fps MP4."""
 
 from __future__ import annotations
@@ -33,6 +48,8 @@ if str(ROOT_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(ROOT_SCRIPTS))
 
 from animate_svg import apply_background_overrides  # noqa: E402
+from camera_pip import MedallionOverlayRenderer  # noqa: E402
+from captions import CaptionOverlayRenderer, VALID_PRESETS  # noqa: E402
 from generate_music import add_music_args, resolve_music_config  # noqa: E402
 from hand_rig import composite_hand_rgba, eval_hand_at, sample_svg_path_polyline  # noqa: E402
 from synth_audio import synthesize_audio  # noqa: E402
@@ -1633,6 +1650,16 @@ def render_video(
     encoder: str = "auto",
     fill_cfg: dict[str, Any] | None = None,
     music_cfg: dict[str, Any] | None = None,
+    voiceover_path: Path | None = None,
+    captions_path: Path | None = None,
+    caption_preset: str = "none",
+    camera_pip_path: Path | None = None,
+    no_foley: bool = False,
+    vo_foley_duck_db: float = -11.0,
+    vo_music_duck_db: float = -9.5,
+    voice_gain: float | None = None,
+    music_gain: float | None = None,
+    foley_gain: float | None = None,
 ) -> None:
     t0 = time.monotonic()
     timeline = json.loads(timeline_path.read_text(encoding="utf-8"))
@@ -1688,6 +1715,20 @@ def render_video(
     n_unique = len(unique_times)
     n_workers = workers or max(1, min(8, os.cpu_count() or 4))
 
+    caption_renderer: CaptionOverlayRenderer | None = None
+    if captions_path is not None and captions_path.exists() and caption_preset != "none":
+        caption_renderer = CaptionOverlayRenderer.from_file(
+            captions_path,
+            width=width,
+            height=height,
+            preset=caption_preset,
+            camera_pip_path=camera_pip_path,
+        )
+
+    pip_renderer: MedallionOverlayRenderer | None = None
+    if camera_pip_path is not None and camera_pip_path.exists():
+        pip_renderer = MedallionOverlayRenderer.from_file(camera_pip_path, width=width, height=height)
+
     enc_name, enc_flags = select_video_encoder(encoder, crf=crf, preset=preset)
     output_mp4.parent.mkdir(parents=True, exist_ok=True)
 
@@ -1696,6 +1737,7 @@ def render_video(
         resolved_music = resolve_music_config(None, music_cfg)
         audio_mode = resolved_music["audio_mode"] if resolved_music["enabled"] else "foley"
         if not no_audio:
+            print("[render_svg_video] stage:audio", flush=True)
             wav_path = Path(tmp_dir) / "audio.wav"
             synthesize_audio(
                 timeline_path=timeline_path,
@@ -1707,6 +1749,13 @@ def render_video(
                 music_cfg=resolved_music,
                 music_out_dir=output_mp4.parent,
                 music_meta_name=_music_meta_filename(output_mp4),
+                voiceover_path=voiceover_path,
+                no_foley=no_foley,
+                foley_duck_db=vo_foley_duck_db,
+                music_duck_db=vo_music_duck_db,
+                voice_gain=voice_gain,
+                music_gain=music_gain,
+                foley_gain=foley_gain,
             )
 
         ffmpeg_cmd = [
@@ -1734,12 +1783,17 @@ def render_video(
         ffmpeg_cmd.extend(["-movflags", "+faststart", str(output_mp4)])
 
         worker_label = "cached-fast" if render_mode == "fast" else f"{n_workers} workers (legacy)"
-        audio_label = "off" if no_audio else f"aac-48k/{audio_mode}"
+        vo_tag = "+vo" if (voiceover_path and voiceover_path.exists()) else ""
+        cap_tag = f", captions={caption_preset}" if caption_renderer is not None else ""
+        pip_tag = f", pip={len(pip_renderer.segments)}seg" if (pip_renderer is not None and pip_renderer.segments) else ""
+        audio_label = "off" if no_audio else f"aac-48k/{audio_mode}{vo_tag}"
         print(
             f"[render_svg_video] rendering {n_unique} unique / {total_frames} total frames "
-            f"({duration:.2f}s @ {fps}fps, mode={render_mode}, enc={enc_name}, audio={audio_label}) "
-            f"with {worker_label} -> {output_mp4}"
+            f"({duration:.2f}s @ {fps}fps, mode={render_mode}, enc={enc_name}, audio={audio_label}{cap_tag}{pip_tag}) "
+            f"with {worker_label} -> {output_mp4}",
+            flush=True,
         )
+        print(f"[render_svg_video] stage:frames total={total_frames}", flush=True)
 
         proc = subprocess.Popen(ffmpeg_cmd, stdin=subprocess.PIPE)
         assert proc.stdin is not None
@@ -1748,6 +1802,21 @@ def render_video(
             last_use: dict[int, int] = {}
             for f_idx, u_idx in enumerate(frame_to_unique):
                 last_use[u_idx] = f_idx
+
+            def _emit_frame(raw_bytes: bytes, f_idx: int) -> None:
+                if pip_renderer is not None or caption_renderer is not None:
+                    frame_t = min(duration, f_idx / float(fps))
+                    has_pip = pip_renderer is not None and pip_renderer.active_segment_at(frame_t) is not None
+                    has_cap = caption_renderer is not None and caption_renderer.active_state_at(frame_t) is not None
+                    if has_pip or has_cap:
+                        arr = np.frombuffer(raw_bytes, dtype=np.uint8).reshape((height, width, 3))
+                        if has_pip and pip_renderer is not None:
+                            arr = pip_renderer.composite_onto_rgb(arr, frame_t)
+                        if has_cap and caption_renderer is not None:
+                            arr = caption_renderer.composite_onto_rgb(arr, frame_t)
+                        proc.stdin.write(arr.tobytes())
+                        return
+                proc.stdin.write(raw_bytes)
 
             if render_mode == "fast":
                 fast_renderer = _FastSvgVideoRenderer(
@@ -1770,13 +1839,13 @@ def render_video(
                             if step_u not in rendered_cache:
                                 rendered_cache[step_u] = fast_renderer.render_rgb(unique_times[step_u]).tobytes()
                         prev_u_idx = max(prev_u_idx, u_idx)
-                    proc.stdin.write(rendered_cache[u_idx])
+                    _emit_frame(rendered_cache[u_idx], frame_idx)
                     if last_use[u_idx] == frame_idx:
                         del rendered_cache[u_idx]
-                    if (frame_idx + 1) % 240 == 0 or frame_idx + 1 == total_frames:
+                    if (frame_idx + 1) % 48 == 0 or frame_idx + 1 == total_frames:
                         elapsed = time.monotonic() - t0
                         rate = (frame_idx + 1) / max(0.01, elapsed)
-                        print(f"  frame {frame_idx + 1}/{total_frames} ({rate:.1f} fps, {elapsed:.1f}s elapsed)")
+                        print(f"  frame {frame_idx + 1}/{total_frames} ({rate:.1f} fps, {elapsed:.1f}s elapsed)", flush=True)
             else:
                 with ProcessPoolExecutor(
                     max_workers=n_workers,
@@ -1789,17 +1858,21 @@ def render_video(
                         while next_u_idx <= u_idx:
                             rendered_cache[next_u_idx] = next(u_iter)
                             next_u_idx += 1
-                        proc.stdin.write(rendered_cache[u_idx])
+                        _emit_frame(rendered_cache[u_idx], frame_idx)
                         if last_use[u_idx] == frame_idx:
                             del rendered_cache[u_idx]
-                        if (frame_idx + 1) % 240 == 0 or frame_idx + 1 == total_frames:
+                        if (frame_idx + 1) % 48 == 0 or frame_idx + 1 == total_frames:
                             elapsed = time.monotonic() - t0
                             rate = (frame_idx + 1) / max(0.01, elapsed)
-                            print(f"  frame {frame_idx + 1}/{total_frames} ({rate:.1f} fps, {elapsed:.1f}s elapsed)")
+                            print(f"  frame {frame_idx + 1}/{total_frames} ({rate:.1f} fps, {elapsed:.1f}s elapsed)", flush=True)
             proc.stdin.close()
+            print("[render_svg_video] stage:finalize", flush=True)
         except Exception:
             proc.kill()
             raise
+        finally:
+            if pip_renderer is not None:
+                pip_renderer.close()
 
         ret = proc.wait()
         if ret != 0:
@@ -1807,7 +1880,7 @@ def render_video(
 
     elapsed = time.monotonic() - t0
     size_mb = output_mp4.stat().st_size / (1024 * 1024)
-    print(f"[render_svg_video] done in {elapsed:.1f}s -> {output_mp4} ({size_mb:.2f} MB)")
+    print(f"[render_svg_video] done in {elapsed:.1f}s -> {output_mp4} ({size_mb:.2f} MB)", flush=True)
 
 
 def remux_audio_only(
@@ -1819,6 +1892,13 @@ def remux_audio_only(
     fill_sample: Path | None = None,
     fill_style: str | None = None,
     music_cfg: dict[str, Any] | None = None,
+    voiceover_path: Path | None = None,
+    no_foley: bool = False,
+    vo_foley_duck_db: float = -11.0,
+    vo_music_duck_db: float = -9.5,
+    voice_gain: float | None = None,
+    music_gain: float | None = None,
+    foley_gain: float | None = None,
 ) -> None:
     """Synthesize updated 48kHz audio + audio_events.json and remux onto an existing 1080p MP4."""
     t0 = time.monotonic()
@@ -1834,6 +1914,13 @@ def remux_audio_only(
             music_cfg=music_cfg,
             music_out_dir=output_mp4.parent,
             music_meta_name=_music_meta_filename(output_mp4),
+            voiceover_path=voiceover_path,
+            no_foley=no_foley,
+            foley_duck_db=vo_foley_duck_db,
+            music_duck_db=vo_music_duck_db,
+            voice_gain=voice_gain,
+            music_gain=music_gain,
+            foley_gain=foley_gain,
         )
         tmp_out = Path(tmp_dir) / "remuxed.mp4"
         cmd = [
@@ -1897,10 +1984,29 @@ def main() -> int:
         default="auto",
         help="Video encoder (auto selects h264_videotoolbox on macOS and libx264 elsewhere)",
     )
+    parser.add_argument("--voiceover", type=Path, default=None, help="Optional assembled vo_track.wav")
+    parser.add_argument("--captions", type=Path, default=None, help="Optional captions.json for burned-in word-highlighted captions")
+    parser.add_argument("--camera-pip", type=Path, default=None, help="Optional camera_pip.json for circular head-tracked creator medallion")
+    parser.add_argument(
+        "--caption-preset",
+        choices=list(VALID_PRESETS),
+        default=None,
+        help="Caption visual preset: sketchnote, classic, shorts_pop, or none (auto-defaults to classic when --captions is set)",
+    )
+    parser.add_argument("--no-foley", action="store_true", help="Mute pen/marker foley when voiceover is active")
+    parser.add_argument("--vo-foley-duck-db", type=float, default=-11.0, help="Foley ducking dB under voiceover")
+    parser.add_argument("--vo-music-duck-db", type=float, default=-9.5, help="Music ducking dB under voiceover")
+    parser.add_argument("--voice-gain", type=float, default=None, help="Independent linear gain for voice track")
+    parser.add_argument("--music-gain", type=float, default=None, help="Independent linear gain for background music track")
+    parser.add_argument("--foley-gain", type=float, default=None, help="Independent linear gain for marker/pen foley track")
     add_fill_style_args(parser, default_style=None)
     add_music_args(parser)
     args = parser.parse_args()
     music_cfg = resolve_music_config(args)
+
+    resolved_caption_preset = args.caption_preset
+    if resolved_caption_preset is None:
+        resolved_caption_preset = "classic" if (args.captions is not None and args.captions.exists()) else "none"
 
     if args.remux_audio_only:
         in_vid = args.input_video or args.output
@@ -1913,6 +2019,13 @@ def main() -> int:
             fill_sample=args.fill_sample,
             fill_style=args.fill_style,
             music_cfg=music_cfg,
+            voiceover_path=args.voiceover,
+            no_foley=args.no_foley,
+            vo_foley_duck_db=args.vo_foley_duck_db,
+            vo_music_duck_db=args.vo_music_duck_db,
+            voice_gain=args.voice_gain,
+            music_gain=args.music_gain,
+            foley_gain=args.foley_gain,
         )
         return 0
 
@@ -1954,6 +2067,16 @@ def main() -> int:
         encoder=args.encoder,
         fill_cfg=fill_overrides or None,
         music_cfg=music_cfg,
+        voiceover_path=args.voiceover,
+        captions_path=args.captions,
+        caption_preset=resolved_caption_preset,
+        camera_pip_path=args.camera_pip,
+        no_foley=args.no_foley,
+        vo_foley_duck_db=args.vo_foley_duck_db,
+        vo_music_duck_db=args.vo_music_duck_db,
+        voice_gain=args.voice_gain,
+        music_gain=args.music_gain,
+        foley_gain=args.foley_gain,
     )
     return 0
 

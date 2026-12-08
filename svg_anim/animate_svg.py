@@ -1,4 +1,19 @@
 #!/usr/bin/env python3
+
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 """Build a deterministic animation timeline (timeline.json) and standalone SMIL animated SVG."""
 
 from __future__ import annotations
@@ -41,6 +56,7 @@ EASE_IN_OUT = [0.42, 0.0, 0.58, 1.0]
 EASE_OUT_MID = [0.42, 0.0, 0.65, 1.0]
 EASE_IN_MID = [0.35, 0.0, 0.58, 1.0]
 LINEAR = [0.0, 0.0, 1.0, 1.0]
+DEFAULT_VO_LEAD_IN_S = 0.50
 
 TOKEN_RE = re.compile(r"[MmLlHhVvCcSsQqTtAaZz]|[-+]?(?:\d*\.\d+|\d+)(?:[eE][-+]?\d+)?")
 
@@ -740,12 +756,29 @@ def build_timeline(
     with_hand: bool = True,
     fill_cfg: dict[str, Any] | None = None,
     aspect_ratio: str = "auto",
+    vo_sections_path: Path | None = None,
+    vo_lead_in_s: float = DEFAULT_VO_LEAD_IN_S,
 ) -> tuple[ET.ElementTree, dict[str, Any]]:
     """Build deterministic timeline.json dict and mutated XML ElementTree with SMIL animations."""
     plan = json.loads(structure_plan_path.read_text(encoding="utf-8"))
     raw_sections = sorted(plan.get("sections", []), key=lambda s: int(s.get("order", 0)))
     if not raw_sections:
         raise ValueError(f"No sections found in {structure_plan_path}")
+
+    vo_data: dict[str, Any] | None = None
+    vo_by_id: dict[str, dict[str, Any]] = {}
+    if vo_sections_path is not None and vo_sections_path.exists():
+        vo_data = json.loads(vo_sections_path.read_text(encoding="utf-8"))
+        for vsec in vo_data.get("sections", []):
+            vo_by_id[str(vsec["id"])] = vsec
+        # Snappier studio pacing when voiceover drives the animation clock
+        overview_start_dur = min(overview_start_dur, 0.20)
+        zoom_in_dur = min(zoom_in_dur, 0.65)
+        stage_gap_dur = min(stage_gap_dur, 0.38)
+        settle_dur = min(settle_dur, 0.22)
+        transition_dur = min(transition_dur, 0.72)
+        zoom_out_dur = min(zoom_out_dur, 0.95)
+        hero_hold_dur = min(hero_hold_dur, 1.60)
 
     manifest_data = None
     if manifest_path and manifest_path.exists():
@@ -813,6 +846,7 @@ def build_timeline(
                 "id": sec_id,
                 "title": sec.get("title", sec_id),
                 "zoom_box": extract_zoom_box(sec, float(canvas_w), float(canvas_h), out_ar, overview_box),
+                "ink_bbox_1920": sec.get("ink_bbox_1920"),
                 "cull_bbox": extract_cull_bbox(sec, canvas_w=float(canvas_w), canvas_h=float(canvas_h)),
                 "sub_items": list(sub_items_map.values()),
             }
@@ -833,6 +867,8 @@ def build_timeline(
     camera_segments: list[dict[str, Any]] = []
     all_strokes: list[dict[str, Any]] = []
     section_timings: list[dict[str, Any]] = []
+    vo_placements: list[dict[str, Any]] = []
+    prev_vo_end = 0.0
 
     t = 0.0
 
@@ -903,11 +939,57 @@ def build_timeline(
             )
             t += half_trans
 
+        # Voice-driven section pacing (if vo_sections_path supplied)
+        vsec = vo_by_id.get(sec_id) if vo_data is not None else None
+        vo_dur = float(vsec.get("duration_s", 0.0)) if vsec else 0.0
+        t_vo_start: float | None = None
+        t_vo_end: float | None = None
+        if vo_dur > 0.0:
+            if i == 0:
+                # Guarantee >= 0.50s of non-voice lead-in at video start (Lyria music starts at t=0.0)
+                t_vo_start = round(max(max(0.0, float(vo_lead_in_s)), t_zoom_in + 0.12), 4)
+            else:
+                # Start speaking just as camera lands on the next card (no overlap with previous clip)
+                t_vo_start = round(max(prev_vo_end + 0.24, t - 0.10), 4)
+            t_vo_end = round(t_vo_start + vo_dur, 4)
+
         # Stage A: Draw ink strokes (with pen color tagging)
         t_ink_start = round(t, 4)
         sec_ink_len = sum(s["data_len"] for s in ink_strokes)
+        sec_fill_len = sum(s["data_len"] for s in fill_strokes)
+
+        # Compute voice-driven target durations vs default stroke-length durations
+        swap_gap = 0.24 if vo_data is not None else 0.34
+        if vo_dur > 0.0 and t_vo_end is not None:
+            # Target drawing finish ~0.12s before narration for this section ends
+            avail_draw = max(0.95, (t_vo_end - t_ink_start) - 0.12)
+            if ink_strokes and fill_strokes:
+                # Estimate swap overhead before splitting ink vs fill budget
+                est_swaps = 2
+                usable = max(1.10, avail_draw - stage_gap_dur - est_swaps * swap_gap)
+                ink_frac = 0.64
+                target_ink_dur = round(max(0.80, min(9.5, usable * ink_frac)), 4)
+                target_base_fill_dur = round(max(0.55, min(5.5, usable * (1.0 - ink_frac))), 4)
+            elif ink_strokes:
+                target_ink_dur = round(max(0.80, min(9.5, avail_draw)), 4)
+                target_base_fill_dur = 0.0
+            else:
+                target_ink_dur = 0.0
+                target_base_fill_dur = round(max(0.60, min(5.5, avail_draw)), 4)
+        else:
+            target_ink_dur = (
+                round(map_duration_range(sec_ink_len, min_ink, max_ink, ink_min_dur, ink_max_dur), 4)
+                if ink_strokes
+                else 0.0
+            )
+            target_base_fill_dur = (
+                round(map_duration_range(sec_fill_len, min_fill, max_fill, fill_min_dur, fill_max_dur), 4)
+                if fill_strokes
+                else 0.0
+            )
+
         if ink_strokes:
-            ink_dur = round(map_duration_range(sec_ink_len, min_ink, max_ink, ink_min_dur, ink_max_dur), 4)
+            ink_dur = target_ink_dur
             group_pen_runs(ink_strokes, "ink", ink_dur)
             allocate_stroke_timings(ink_strokes, t_ink_start, ink_dur)
             t += ink_dur
@@ -921,14 +1003,17 @@ def build_timeline(
 
         # Stage B: Color-matched marker sweeps (with off-screen swaps on distinct hue shifts)
         t_fill_start = round(t, 4)
-        sec_fill_len = sum(s["data_len"] for s in fill_strokes)
-        swap_gap = 0.34
         if fill_strokes:
-            base_fill_dur = round(map_duration_range(sec_fill_len, min_fill, max_fill, fill_min_dur, fill_max_dur), 4)
+            base_fill_dur = target_base_fill_dur
             pen_runs = group_pen_runs(fill_strokes, "fill", base_fill_dur, max_swaps=5, swap_gap=swap_gap)
             fill_strokes = [s for run in pen_runs for s in run["strokes"]]
             fill_by_sec[sec_id] = fill_strokes
             n_swaps = max(0, len(pen_runs) - 1)
+            # In voice-driven mode, keep fill_dur snugly aligned to narration end
+            if vo_dur > 0.0 and t_vo_end is not None:
+                rem_for_fill = (t_vo_end - t_fill_start) - 0.12 - n_swaps * swap_gap
+                if rem_for_fill > 0.45:
+                    base_fill_dur = round(max(0.45, min(6.0, rem_for_fill)), 4)
             fill_dur = round(base_fill_dur + n_swaps * swap_gap, 4)
             min_run_dur = min(0.16, base_fill_dur / max(1, len(pen_runs)))
             tot_run_w = max(1.0, sum(r["weight"] for r in pen_runs))
@@ -950,8 +1035,22 @@ def build_timeline(
             fill_dur = 0.0
         t_fill_end = round(t, 4)
 
-        # Settle hold on Section k
-        t += settle_dur
+        # Settle hold on Section k (in voice-driven mode, wait until narration for Section k finishes)
+        if vo_dur > 0.0 and t_vo_end is not None:
+            sec_settle = max(settle_dur, (t_vo_end - t) + 0.12)
+            t += sec_settle
+            prev_vo_end = t_vo_end
+            vo_placements.append(
+                {
+                    "id": sec_id,
+                    "t_vo_start": t_vo_start,
+                    "t_vo_end": t_vo_end,
+                    "duration_s": round(vo_dur, 4),
+                    "accent_color": (vsec or {}).get("accent_color", "#FFE566"),
+                }
+            )
+        else:
+            t += settle_dur
         t_sec_end = round(t, 4)
 
         # Camera hold covering Stage A + gap + Stage B + settle
@@ -992,6 +1091,7 @@ def build_timeline(
                 "id": sec_id,
                 "title": sec["title"],
                 "zoom_box": zbox,
+                "ink_bbox_1920": sec.get("ink_bbox_1920"),
                 "cull_bbox": sec["cull_bbox"],
                 "t_zoom_in": t_zoom_in,
                 "t_ink_start": t_ink_start,
@@ -1123,6 +1223,14 @@ def build_timeline(
         "camera_segments": camera_segments,
         "strokes": all_strokes,
     }
+    if vo_data is not None:
+        timeline["voiceover"] = {
+            "vo_sections_path": str(vo_sections_path),
+            "source": vo_data.get("source", "tts"),
+            "language": vo_data.get("language", "en"),
+            "voice": vo_data.get("voice"),
+            "sections": vo_placements,
+        }
     if with_hand:
         timeline["hand_track"] = build_hand_track(timeline, polylines, sample_hz=48)
         timeline["hand_track"]["fill_tool"] = "brush" if resolved_fill["style"] == "watercolor" else "marker"
@@ -1144,6 +1252,10 @@ def main() -> int:
     parser.add_argument("--no-hand", action="store_true", help="Disable animated drawing hand overlay")
     parser.add_argument("--aspect-ratio", choices=["auto", "16:9", "1:1", "9:16"], default="auto",
                         help="Target output viewport aspect ratio (default: auto matching structured SVG)")
+    parser.add_argument("--voiceover-sections", type=Path, default=None,
+                        help="Optional vo_sections.json for voice-driven animation pacing")
+    parser.add_argument("--vo-lead-in", type=float, default=DEFAULT_VO_LEAD_IN_S,
+                        help=f"Minimum non-voice lead-in at start of video in seconds (default: {DEFAULT_VO_LEAD_IN_S:.2f}s)")
     add_fill_style_args(parser, default_style=DEFAULT_FILL_STYLE)
     args = parser.parse_args()
 
@@ -1159,6 +1271,8 @@ def main() -> int:
         with_hand=not args.no_hand,
         fill_cfg=fill_cfg,
         aspect_ratio=args.aspect_ratio,
+        vo_sections_path=args.voiceover_sections,
+        vo_lead_in_s=args.vo_lead_in,
     )
 
     args.output_svg.parent.mkdir(parents=True, exist_ok=True)

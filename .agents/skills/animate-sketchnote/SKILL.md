@@ -2,21 +2,31 @@
 name: animate-sketchnote
 description: >-
   End-to-end runbook for turning any static sketchnote image into a live
-  hand-drawn 1080p animation via either deterministic SVG vector animation
+  hand-drawn 1080p animation (9:16 vertical 1080x1920 by default; 16:9 and 1:1
+  also supported) using deterministic SVG vector animation by default
   (svg_anim/: structured SVG, SMIL animation, interactive HTML player, and MP4
-  using gemini-nano-banana-2.1, gemini-4-neon, resvg-py, and ffmpeg) or
-  generative live-action video (scripts/: gemini-nano-banana-2.1,
-  pixel-locked B&W linework, gemini-omni-1.2-flash, gemini-4-neon), with
-  optional Lyria (lyria-3.5) instrumental background music. Use when asked to
-  animate a sketchnote, create zoomed/ordered sketchnote animations, add
-  background music, build interactive SVG players, or audit animation outputs.
+  using gemini-nano-banana-2.1, gemini-4-neon, resvg-py, and ffmpeg) with
+  markers instead of watercolor, optional voiceover with classic white-on-black
+  captions, and optional Lyria (lyria-3.5) instrumental background music.
+  Generative Omni live-action video (scripts/: gemini-omni-1.2-flash) is
+  available opt-in when explicitly requested. Use when asked to animate a
+  sketchnote, create zoomed/ordered sketchnote animations, add voiceover/captions
+  or background music, build interactive SVG players, or audit animation outputs.
 ---
 
 # Animate Sketchnote Workflow
 
 Follow this procedure whenever animating a sketchnote image (`<INPUT_IMG>`) under a short lowercase slug (`<SLUG>`, e.g. `04_my_notes`).
 
-> **Starting from an article, URL, or topic instead of an existing image?** Use [generate-sketchnote](../generate-sketchnote/SKILL.md) first to generate a zoom-ready `4K` sketchnote (`16:9`, `1:1`, or 2-column staggered `9:16`), then continue at **Step P1** below (skipping redundant Nano Banana re-upscaling).
+> **Starting from an article, URL, or topic instead of an existing image?** Use [generate-sketchnote](../generate-sketchnote/SKILL.md) first to generate a zoom-ready `4K` sketchnote (**2-column staggered `9:16` vertical** with **markers** by default; `16:9` or `1:1` when requested), then continue at **Step P1** below (skipping redundant Nano Banana re-upscaling).
+
+> **Workspace Defaults (unless explicitly overridden by the user):**
+> - **Animation Engine:** **SVG Vector Animation (Approach A — `svg_anim/`)**, **not Omni**. Always run Approach A by default; only use Gemini Omni (`Approach B` or `Approach C`) when the user explicitly requests Omni generative video.
+> - **Aspect Ratio:** **`9:16` vertical** (`2160x3840` `4K` master → `1080x1920` video) by default; use `16:9` (`1920x1080`) or `1:1` (`1080x1080`) when requested or matching an existing landscape/square input image.
+> - **Coloring Medium:** **Markers instead of watercolor** (`--fill-style marker` in Approach A for flat barrel-marker fills, marker hand rig, and dry chisel-marker foley; felt-tip markers in Approach B/C). Do **not** use `--fill-style watercolor` or watercolor brushes unless the user explicitly asks for watercolor.
+> - **Captions:** **`classic` white text on black background (`--caption-preset classic`)** — `#FFFFFF` bold text on a `#090B10` (92% opacity) rounded black box with `#FFE047` active-word highlight — whenever voiceover/captions are rendered or shown in the Studio player. When a human narrator video is provided, captions MUST **never overlap the speaker's face**.
+> - **Narration Script CTA & `0.5s` Non-Voice Lead-In:** Always suggest/include a **closing call to action (CTA)** when drafting a narration script (`voiceover.py draft-script` or manual scripts), and enforce at least **`0.50s` of non-voice at the beginning** of TTS/voiceover videos (`--vo-lead-in 0.50` / `--min-lead-in 0.50`) while **Lyria background music (if any) starts immediately at `t = 0.0`**.
+> - **Human Narrator Video (`camera_pip.py`):** When a video with a real human narrator is provided, display the speaker in a **prominent split panel (`>= 50%` of the viewport surface) ONLY at the beginning (intro/hook) and end (closing CTA)** of the video, and use the **medallion incrustation** across middle sections. The incrustation MUST **never overlap what is being drawn in the sketchnote** (skip middle medallions on crowded cards rather than overlapping ink), the **narrator must stay clearly visible during the closing CTA**, and **captions must stay strictly off the speaker's face**.
 
 ## Prerequisites Check
 
@@ -27,15 +37,15 @@ gemini-api whoami && command -v ffmpeg ffprobe python3 uv
 uv run python -c "import cv2, numpy, scipy, skimage, resvg_py; print('svg_anim uv ok')"
 ```
 
-## Choose Approach & Audio / Music Preference (Ask User If Unspecified)
+## Animation Engine (Default: Approach A — SVG) & Audio / Music Options
 
-If the user has not explicitly stated which pipeline to use, present these three options with their trade-offs and confirm their choice (along with their audio preference below) before generating assets:
+**Default directly to Approach A — SVG Vector Animation (`svg_anim/`)** whenever the user does not explicitly ask for Gemini Omni. Do **not** switch to or prompt for Omni unless the user specifically requests live-action Omni generative video (`Approach B` or `Approach C`):
 
 | Approach | Engine & Outputs | Typical Time & Cost | Strengths & Trade-offs |
 |---|---|---|---|
-| **Approach A — SVG Vector Animation** (`svg_anim/` → `results_svg/`) | `gemini-nano-banana-2.1` (`4K`) + `gemini-4-neon` + `uv run` (`cv2`, `resvg-py`, `ffmpeg`) → `1080p` MP4 (`~27 MB` w/ `libx264`, `~65 MB` w/ `h264_videotoolbox`), standalone SMIL `*_animated.svg`, & interactive `*_player.html` / `gallery.html` | **`~2.0–2.5 min`**, **`7–11` API calls**, **`~$0.17–$0.27`** est. | 100% deterministic; zero AI hallucinations/color snaps; strict LTR character order; closed loops (`>= 99.9%`); pure `#ffffff` default or custom `--bg-color` / `--bg-image` / `--bg-multiply`; synchronized vector hand + marker swaps; `-240 dBFS` silent gaps; cached fast renderer + macOS `h264_videotoolbox` / Linux+Windows `libx264`. |
-| **Approach B — Omni Phase-4 4K Tight Zoom** (`scripts/` → `results_omni/`) | `gemini-nano-banana-2.1` (`4K`) + `gemini-omni-1.2-flash` (`1080p` sub-clips) + `gemini-4-neon` micro-audits + `ffmpeg` → `1080p` MP4 (`60–100 MB`) | Longer multi-clip generation + audit/reroll cycle; higher Omni API cost | Photorealistic live-action human hand, natural soft hand shadows, real textured paper grain, organic marker audio; passes `0 / 12` Hard Fails with `--lock-neighbors` & `0.0px` seams. |
-| **Approach C — Omni Fast Full-Canvas Static** (`scripts/` → `results/`) | `gemini-nano-banana-2.1` + 2× `10s` `gemini-omni-1.2-flash` (`blank -> bw -> color`) → `1080p` MP4 (`~19s`) | Lowest Omni cost (`2` video + `1–2` image calls) | Fastest generative video option; locked overhead framing with no section zooming. |
+| **Approach A (Default) — SVG Vector Animation** (`svg_anim/` → `results_svg/`) | `gemini-nano-banana-2.1` (`4K`) + `gemini-4-neon` + `uv run` (`cv2`, `resvg-py`, `ffmpeg`) → `1080p` MP4 (`~27 MB` w/ `libx264`, `~65 MB` w/ `h264_videotoolbox`), standalone SMIL `*_animated.svg`, & interactive `*_player.html` / `gallery.html` | **`~2.0–2.5 min`**, **`7–11` API calls**, **`~$0.17–$0.27`** est. | **Default pipeline.** 100% deterministic; zero AI hallucinations/color snaps; strict LTR character order; closed loops (`>= 99.9%`); pure `#ffffff` default or custom `--bg-color` / `--bg-image` / `--bg-multiply`; synchronized vector hand + barrel marker swaps (`--fill-style marker`); `-240 dBFS` silent gaps; voiceover + `classic` white-on-black captions; cached fast renderer + macOS `h264_videotoolbox` / Linux+Windows `libx264`. |
+| **Approach B (Opt-In — Omni Only) — Omni Phase-4 4K Tight Zoom** (`scripts/` → `results_omni/`) | `gemini-nano-banana-2.1` (`4K`) + `gemini-omni-1.2-flash` (`1080p` sub-clips) + `gemini-4-neon` micro-audits + `ffmpeg` → `1080p` MP4 (`60–100 MB`) | Longer multi-clip generation + audit/reroll cycle; higher Omni API cost | Use only when user explicitly asks for Omni. Photorealistic live-action human hand, natural soft hand shadows, real textured paper grain, organic marker audio; passes `0 / 12` Hard Fails with `--lock-neighbors` & `0.0px` seams. |
+| **Approach C (Opt-In — Omni Only) — Omni Fast Full-Canvas Static** (`scripts/` → `results/`) | `gemini-nano-banana-2.1` + 2× `10s` `gemini-omni-1.2-flash` (`blank -> bw -> color`) → `1080p` MP4 (`~19s`) | Lowest Omni cost (`2` video + `1–2` image calls) | Use only when user explicitly asks for fast static Omni. Locked overhead framing with no section zooming. |
 
 ### Audio & Lyria Background Music Options
 
@@ -55,39 +65,40 @@ All verbatim Omni prompts, `prompts.json` schemas, and Lyria music prompt recipe
 
 ## Shared `4K` Preparation (Required for Both Approach A & Approach B)
 
-### Step P1 — Normalize to Exact `16:9`, `1:1`, or `9:16`, Prepare Unified `4K` Master, & Synthesize Blank Canvas
+### Step P1 — Normalize to Exact `9:16` (Default), `16:9`, or `1:1`, Prepare Unified `4K` Master, & Synthesize Blank Canvas
 
-1. **Choose path based on whether `<INPUT_IMG>` is already a native `4K` Nano Banana generation** (e.g., `5504x3072` `16:9`, `4096x4096` `1:1`, or `3072x5504` `9:16` created via [generate-sketchnote](../generate-sketchnote/SKILL.md)):
-   - **Shortcut for native `4K` Nano Banana outputs (skip redundant re-upscaling):** Scale directly via deterministic `Lanczos` to the unified `4K` master (`3840x2160` for `16:9`, `2160x2160` for `1:1`, or `2160x3840` for `9:16`), then skip to sub-step 3:
+1. **Choose path based on whether `<INPUT_IMG>` is already a native `4K` Nano Banana generation** (e.g., `3072x5504` `9:16` default, `5504x3072` `16:9`, or `4096x4096` `1:1` created via [generate-sketchnote](../generate-sketchnote/SKILL.md)):
+   - **Shortcut for native `4K` Nano Banana outputs (skip redundant re-upscaling):** Scale directly via deterministic `Lanczos` to the unified `4K` master (`2160x3840` for `9:16` default, `3840x2160` for `16:9`, or `2160x2160` for `1:1`), then skip to sub-step 3:
      ```bash
-     # 16:9 -> 3840:2160 | 1:1 -> 2160:2160 | 9:16 -> 2160:3840
+     # 9:16 (default) -> 2160:3840 | 16:9 -> 3840:2160 | 1:1 -> 2160:2160
      ffmpeg -y -v error -i "<INPUT_IMG>" \
-       -vf "scale=3840:2160:flags=lanczos" -q:v 2 "inputs_4k/upscaled_4k_<SLUG>.jpg"
+       -vf "scale=2160:3840:flags=lanczos" -q:v 2 "inputs_4k/upscaled_4k_<SLUG>.jpg"
      ```
-   - **Standard path for lower-resolution or non-standard inputs:** Pad `<INPUT_IMG>` cleanly to exact `16:9` (`1.777778`), `1:1` (`1.0`), or `9:16` (`0.5625`, for Shorts/TikTok) so zoom seams have zero aspect stretch, then upscale ONCE with `gemini-nano-banana-2.1`:
+   - **Standard path for lower-resolution or non-standard inputs:** Pad `<INPUT_IMG>` cleanly to exact `9:16` (`0.5625`, default), `16:9` (`1.777778`), or `1:1` (`1.0`) so zoom seams have zero aspect stretch, then upscale ONCE with `gemini-nano-banana-2.1`:
      ```bash
+     # 9:16 vertical portrait (default):
+     ./scripts/make_blank_canvas.sh --pad-9x16 "<INPUT_IMG>" "inputs_4k/<SLUG>_9x16.jpg"
+     # Or 16:9 landscape:
      ./scripts/make_blank_canvas.sh --pad-16x9 "<INPUT_IMG>" "inputs_4k/<SLUG>_16x9.jpg"
      # Or 1:1 square:
      ./scripts/make_blank_canvas.sh --pad-1x1 "<INPUT_IMG>" "inputs_4k/<SLUG>_1x1.jpg"
-     # Or 9:16 vertical portrait:
-     ./scripts/make_blank_canvas.sh --pad-9x16 "<INPUT_IMG>" "inputs_4k/<SLUG>_9x16.jpg"
      ```
-2. *(Standard path only)* Upscale ONCE to a unified `4K` master using `gemini-nano-banana-2.1` (`--image-size 4K`) with the faithful upscale prompt from [references/prompts.md](./references/prompts.md), then scale cleanly to exact `3840x2160` (`16:9`), `2160x2160` (`1:1`), or `2160x3840` (`9:16`) via `Lanczos`:
+2. *(Standard path only)* Upscale ONCE to a unified `4K` master using `gemini-nano-banana-2.1` (`--image-size 4K`) with the faithful upscale prompt from [references/prompts.md](./references/prompts.md), then scale cleanly to exact `2160x3840` (`9:16` default), `3840x2160` (`16:9`), or `2160x2160` (`1:1`) via `Lanczos`:
    ```bash
    UPSCALE_PROMPT="..." # Copy Section 1 prompt from references/prompts.md
    gemini-api image "$UPSCALE_PROMPT" \
      -m gemini-nano-banana-2.1 \
-     -i "inputs_4k/<SLUG>_16x9.jpg" \
-     --aspect-ratio 16:9 \
+     -i "inputs_4k/<SLUG>_9x16.jpg" \
+     --aspect-ratio 9:16 \
      --image-size 4K \
      --output-mime-type image/jpeg \
-     --out "inputs_4k/upscaled_raw_<SLUG>.jpg"   # use --aspect-ratio 1:1 or 9:16 as needed
+     --out "inputs_4k/upscaled_raw_<SLUG>.jpg"   # use --aspect-ratio 16:9 or 1:1 as needed
    ffmpeg -y -v error -i "inputs_4k/upscaled_raw_<SLUG>.jpg" \
-     -vf "scale=3840:2160:flags=lanczos" -q:v 2 "inputs_4k/upscaled_4k_<SLUG>.jpg"   # 2160:2160 for 1:1, 2160:3840 for 9:16
+     -vf "scale=2160:3840:flags=lanczos" -q:v 2 "inputs_4k/upscaled_4k_<SLUG>.jpg"   # 3840:2160 for 16:9, 2160:2160 for 1:1
    ```
    *(Never upscale `start`, `bw`, and `end` crops independently—all downstream steps MUST share this unified `4K` coordinate system.)*
 3. **Visual gate:** Inspect `inputs_4k/upscaled_4k_<SLUG>.jpg` against `<INPUT_IMG>` with `read_file` to verify crisp ink and **zero** altered letters, numbers, or invented text.
-4. Generate the matching `4K` blank paper canvas (`seed=42`, luma grain `8`; matching `3840x2160`, `2160x2160`, or `2160x3840`):
+4. Generate the matching `4K` blank paper canvas (`seed=42`, luma grain `8`; matching `2160x3840`, `3840x2160`, or `2160x2160`):
    ```bash
    ./scripts/make_blank_canvas.sh "inputs_4k/upscaled_4k_<SLUG>.jpg" "inputs_4k/blank_4k_<SLUG>.jpg"
    ```
@@ -108,13 +119,13 @@ Inspect `inputs_4k/bw_4k_<SLUG>.jpg` via `read_file` and verify `best_shift == [
 
 ---
 
-## Approach A: SVG Vector Animation Pipeline (`svg_anim/` → `results_svg/`)
+## Approach A (Default): SVG Vector Animation Pipeline (`svg_anim/` → `results_svg/`)
 
 All commands in Approach A MUST use `uv run` (automatically using Python `>=3.12` + `uv.lock` with OpenCV, NumPy, SciPy, scikit-image, `resvg-py`). Default outputs land in `results_svg/<SLUG>/`.
 
 ### Step A1 — Semantic Macro & Sub-Item Planning (`analyze_structure.py`)
 
-Run [analyze_structure.py](../../../svg_anim/analyze_structure.py) using `gemini-4-neon` (pass `--sections-plan "sections/<SLUG>/sections_plan.json"` if macro sections already exist, or omit it to plan macro sections + sub-items from scratch; `--aspect-ratio auto|16:9|1:1|9:16` defaults to `auto`, mapping `16:9 -> 1920x1080`, `1:1 -> 1080x1080` when `0.85 <= w/h <= 1.15`, and `9:16 -> 1080x1920`):
+Run [analyze_structure.py](../../../svg_anim/analyze_structure.py) using `gemini-4-neon` (pass `--sections-plan "sections/<SLUG>/sections_plan.json"` if macro sections already exist, or omit it to plan macro sections + sub-items from scratch; `--aspect-ratio auto|9:16|16:9|1:1` defaults to `auto`, mapping `9:16 -> 1080x1920` by default on vertical inputs, `16:9 -> 1920x1080`, and `1:1 -> 1080x1080` when `0.85 <= w/h <= 1.15`):
 
 ```bash
 OUT_SVG="results_svg/<SLUG>"
@@ -135,12 +146,12 @@ uv run svg_anim/analyze_structure.py \
   ```
 - **Aspect & zoom criteria (`issues == []`):**
   - Confirm section `1` is the title/central hub and sub-items follow title-first / LTR order.
+  - **`9:16` Portrait (Default):** Left and right columns in 2-column staggered layouts MUST stay separated into distinct macro sections (never merged across the vertical gutter). When a narrow column card has `bw <= 0.54 * canvas_w`, `compute_zoom_box_1920` lowers `effective_min_w_frac` from `0.52` to `0.40`, unlocking **`1.58x–2.43x` tight zoom** and diagonal horizontal+vertical camera pans (versus `~1.05x` on full-width stacked layouts).
   - **`16:9` & `1:1`:** Body sections satisfy `cw/W <= 0.62` (`>= 1.61x` zoom; `1:1` body sections also fit within `<= 62%` height). Wide unsplit banners (`order == 1`) allow `<= 0.68` or `min(1.0, (ink_bw + 24)/W)` when `ink_bw > 0.64 * W`.
-  - **`9:16` Portrait:** Left and right columns in 2-column staggered layouts MUST stay separated into distinct macro sections (never merged across the vertical gutter). When a narrow column card has `bw <= 0.54 * canvas_w`, `compute_zoom_box_1920` lowers `effective_min_w_frac` from `0.52` to `0.40`, unlocking **`1.58x–2.43x` tight zoom** and diagonal horizontal+vertical camera pans (versus `~1.05x` on full-width stacked layouts).
 
 ### Step A2 — Direct-4K Vectorization, Closed-Loop Sealing & LTR Reveal Masks (`vectorize_sketchnote.py`)
 
-Run [vectorize_sketchnote.py](../../../svg_anim/vectorize_sketchnote.py) (which invokes [stroke_tracer.py](../../../svg_anim/stroke_tracer.py)) directly on `upscaled_4k_<SLUG>.jpg`. It auto-detects `16:9` (`1920x1080`), `1:1` (`1080x1080`, recording `"aspect_ratio": "1:1"` in `elements_manifest.json`), and `9:16` (`1080x1920`) from `structure_plan.json` or image dimensions. Default background is pure white (`#ffffff`); override optionally with `--bg-color "#f5efe6"`, `--bg-image <path>`, and `--bg-multiply`:
+Run [vectorize_sketchnote.py](../../../svg_anim/vectorize_sketchnote.py) (which invokes [stroke_tracer.py](../../../svg_anim/stroke_tracer.py)) directly on `upscaled_4k_<SLUG>.jpg`. It auto-detects `9:16` (`1080x1920`, default), `16:9` (`1920x1080`), and `1:1` (`1080x1080`, recording `"aspect_ratio": "1:1"` in `elements_manifest.json`) from `structure_plan.json` or image dimensions. Default background is pure white (`#ffffff`); override optionally with `--bg-color "#f5efe6"`, `--bg-image <path>`, and `--bg-multiply`:
 
 ```bash
 uv run svg_anim/vectorize_sketchnote.py --slug "<SLUG>"
@@ -152,9 +163,9 @@ uv run svg_anim/vectorize_sketchnote.py --slug "<SLUG>"
   ```
 - Verify: `SSIM_white_norm >= 0.96`, `ink_reveal_coverage_pct >= 99.8%`, closed glyphs (`'e'`, `'P'`, `'D'`, `'o'`, `'p'`) seal cleanly, cool-slate chromatic ink (`(AX)`, `PROPENSITY`, `EFFICACY`, etc.) renders solidly in `_ink`, and enclosed white-on-dark badges render solid Stage A digits in `_ink` with `_white_overlays` separated cleanly for Stage B.
 
-### Step A3 — Choreography, Live Drawing Hand & Standalone SMIL SVG (`animate_svg.py`)
+### Step A3 — Choreography, Live Drawing Hand (Markers Default) & Standalone SMIL SVG (`animate_svg.py`)
 
-Build `timeline.json` and the standalone interactive SMIL SVG `<SLUG>_animated.svg` via [animate_svg.py](../../../svg_anim/animate_svg.py) + [hand_rig.py](../../../svg_anim/hand_rig.py) (hand assets live under `svg_anim/assets/hand_opt3`, generated by [build_hand_assets.py](../../../svg_anim/build_hand_assets.py); `_hand_screen_scale` automatically adapts across aspect ratios: `0.90` for `16:9`, `0.72` for `1:1`, `0.62` for `9:16`). Pass `--no-hand` to omit the drawing hand, or pass `--aspect-ratio 1:1` / `--aspect-ratio 9:16` to retarget an existing structured SVG (using `--suffix _1x1` / `--suffix _9x16` on `audit_svg_anim.py`; `1:1` retargeting uses `min_w = 620.0`):
+Build `timeline.json` and the standalone interactive SMIL SVG `<SLUG>_animated.svg` via [animate_svg.py](../../../svg_anim/animate_svg.py) + [hand_rig.py](../../../svg_anim/hand_rig.py) (hand assets live under `svg_anim/assets/hand_opt3`, generated by [build_hand_assets.py](../../../svg_anim/build_hand_assets.py); `_hand_screen_scale` automatically adapts across aspect ratios: `0.62` for `9:16`, `0.90` for `16:9`, `0.72` for `1:1`). **Always default to `--fill-style marker` (barrel markers instead of watercolor)**—only pass `--fill-style watercolor` if explicitly requested by the user. Pass `--no-hand` to omit the drawing hand, `--voiceover-sections "$OUT_SVG/vo_sections.json"` to pace sections to voiceover narration, or `--aspect-ratio 9:16` / `--aspect-ratio 1:1` to retarget an existing structured SVG (using `--suffix _9x16` / `--suffix _1x1` on `audit_svg_anim.py`; `1:1` retargeting uses `min_w = 620.0`):
 
 ```bash
 uv run svg_anim/animate_svg.py \
@@ -163,12 +174,13 @@ uv run svg_anim/animate_svg.py \
   --manifest "$OUT_SVG/elements_manifest.json" \
   --output-svg "$OUT_SVG/<SLUG>_animated.svg" \
   --output-timeline "$OUT_SVG/timeline.json" \
+  --fill-style marker \
   --fps 24
 ```
 
-### Step A4 — Procedural Dry Pen & Chisel Marker Audio (`synth_audio.py`) + Optional Lyria Music (`scripts/generate_music.py`)
+### Step A4 — Procedural Dry Pen & Chisel Marker Audio (`synth_audio.py`), Optional Voiceover/Captions (`voiceover.py`, `captions.py`) & Lyria Music (`scripts/generate_music.py`)
 
-Synthesize the `48kHz` geometry-driven foley track (`audio_events.json` + `.wav`) via [synth_audio.py](../../../svg_anim/synth_audio.py) (optionally pass `--ink-sample` / `--fill-sample` to substitute real recorded marker WAVs, or `--fill-style watercolor` for soft brush audio):
+Synthesize the `48kHz` geometry-driven pen & chisel-marker foley track (`audio_events.json` + `.wav`) via [synth_audio.py](../../../svg_anim/synth_audio.py) (always using `--fill-style marker` by default—markers instead of watercolor; optionally pass `--ink-sample` / `--fill-sample` to substitute real recorded marker WAVs; only pass `--fill-style watercolor` if explicitly requested):
 
 ```bash
 uv run svg_anim/synth_audio.py \
@@ -176,9 +188,15 @@ uv run svg_anim/synth_audio.py \
   --manifest "$OUT_SVG/elements_manifest.json" \
   --output "$OUT_SVG/<SLUG>_audio.wav" \
   --events-out "$OUT_SVG/audio_events.json" \
+  --fill-style marker \
   --sr 48000
 ```
 
+- **Adding Voiceover, Human Narrator Video & Burned-In / Live Captions (`svg_anim/voiceover.py`, `svg_anim/camera_pip.py`, `svg_anim/captions.py`):**
+  1. **Draft script with closing CTA:** Run `voiceover.py draft-script` (or draft directly for the narrator) and **always suggest/include a clear call to action (CTA) at the end** (`cta_suggestion` + final section).
+  2. **Synthesize TTS or edit human recording & pace with `0.50s` lead-in:** Run `voiceover.py tts` (or `edit-recording`), re-run Step A3 (`animate_svg.py`) with `--voiceover-sections "$OUT_SVG/vo_sections.json"` (which enforces `--vo-lead-in 0.50` so there is at least **half a second of non-voice at the start** while Lyria music starts right at `t = 0.0`), then run `voiceover.py assemble` (which also enforces `--min-lead-in 0.50`) to produce `$OUT_SVG/vo_track.wav`, `$OUT_SVG/captions.json`, `captions.srt`, and `captions.vtt`.
+  3. **Human narrator video (`camera_pip.py build`):** When a real human narrator video is provided, run `uv run svg_anim/camera_pip.py build --video <speaker.mp4> --timeline "$OUT_SVG/timeline.json" --vo-sections "$OUT_SVG/vo_sections.json" --captions "$OUT_SVG/captions.json" --cam-mode dynamic` (default `dynamic`, or `always_speaking` / `hook_outro`). By default this displays the speaker in a **prominent split panel (`>= 50%` viewport surface) ONLY at the beginning (intro) and end (closing CTA)**, uses the **non-overlapping medallion incrustation** in the middle sections (strictly never overlapping what is being drawn in the sketchnote — skipped cleanly on crowded cards and never popping in mid-pan; intro/outro panels use open-half placement + automatic reframing if needed), keeps the **speaker clearly visible through the closing CTA**, tracks exact screen-space `face_box_frac`, and automatically shifts `captions.json` `anchor_y_frac` so **captions never overlap the speaker's face** (pass `--camera-pip "$OUT_SVG/camera_pip.json"` to `render_svg_video.py` and `build_player.py` for render-time face-avoidance as well).
+  4. **Default Caption Style — `classic` (White Text on Black Background):** Always pass `--caption-preset classic` (bold `#FFFFFF` text on a `#090B10` 92% opacity rounded black background box with `#FFE047` active-word highlight) to `render_svg_video.py` and `build_player.py` (and `studio_server.py`) unless the user explicitly asks for `sketchnote`, `shorts_pop`, or `none`.
 - **Adding Lyria Background Music (here or directly in Step A5):** Pass `--music` (uses default soft instrumental prompt in `mix` mode) or customize with:
   - `--audio-mode {foley,mix,music}` (`mix` blends music at `-26.0 dBFS` under foley; `music` replaces foley at `-18.0 dBFS`)
   - `--music-prompt "<mood, tempo, instruments>"` (wrapped automatically with strictly-instrumental + duration/loop guidance; pass `--music-prompt-raw` to send verbatim)
@@ -189,14 +207,15 @@ uv run svg_anim/synth_audio.py \
 
 ### Step A5 — Render `1080p` MP4, Interactive Studio Player & Gallery (`render_svg_video.py`, `build_player.py`)
 
-1. Render the deterministic `24fps` CFR MP4 (`1920x1080` for `16:9`, `1080x1080` for `1:1`, `1080x1920` for `9:16`, read automatically from `timeline.json`) with cached static backdrops, `5K` pan/zoom canvas, dirty-rect incremental masks, hold-frame deduplication, synchronized hand/marker tracking, `rgb24` piping, and `48kHz` `aac` audio via [render_svg_video.py](../../../svg_anim/render_svg_video.py):
+1. Render the deterministic `24fps` CFR MP4 (`1080x1920` for `9:16` default, `1920x1080` for `16:9`, `1080x1080` for `1:1`, read automatically from `timeline.json`) with cached static backdrops, `5K` pan/zoom canvas, dirty-rect incremental masks, hold-frame deduplication, synchronized hand/marker tracking (`--fill-style marker` default), `rgb24` piping, optional burned-in **`classic` white-on-black captions (`--caption-preset classic`)**, and `48kHz` `aac` audio via [render_svg_video.py](../../../svg_anim/render_svg_video.py):
    ```bash
-   # Standard foley render (or append --music / --audio-mode mix|music --music-prompt "..." directly):
+   # Standard marker foley render (append --voiceover "$OUT_SVG/vo_track.wav" --captions "$OUT_SVG/captions.json" --caption-preset classic when VO/captions exist, and/or --music / --audio-mode mix|music --music-prompt "..."):
    uv run svg_anim/render_svg_video.py \
      --svg "$OUT_SVG/<SLUG>_structured.svg" \
      --timeline "$OUT_SVG/timeline.json" \
      --manifest "$OUT_SVG/elements_manifest.json" \
      --output "$OUT_SVG/<SLUG>_anim.mp4" \
+     --fill-style marker \
      --fps 24
 
    # Fast audio-only music swap / mood iteration without re-rendering video frames:
@@ -209,14 +228,15 @@ uv run svg_anim/synth_audio.py \
    ```
    - `--render-mode {fast,legacy}` (default `fast`): uses single-process cached backdrops + dirty-rect masks (~`30–48s` per sketchnote). Pass `--render-mode legacy --workers 8` for full per-frame `resvg_py` rendering.
    - `--encoder {auto,videotoolbox,libx264}` (default `auto`): selects Apple Silicon `h264_videotoolbox` on macOS when available (low CPU thermal load, `~65 MB`) and `libx264` on Linux/Windows; pass `--encoder libx264` on macOS as well when smaller `~27 MB` files are preferred.
-2. Build the self-contained interactive HTML Studio player (`*_player.html` with viewport bound via `aspect-ratio: __OUT_W__ / __OUT_H__` for `16:9`, `1:1`, and `9:16`) and update `results_svg/gallery.html` via [build_player.py](../../../svg_anim/build_player.py) (`--gallery` auto-detects `16:9`, `1:1`, and `9:16` badges plus `_player_1x1.html` / `_anim_1x1.mp4` and `_player_9x16.html` / `_anim_9x16.mp4` variant buttons; pass `--slugs` whenever including new slugs):
+2. Build the self-contained interactive HTML Studio player (`*_player.html` with viewport bound via `aspect-ratio: __OUT_W__ / __OUT_H__` for `9:16`, `16:9`, and `1:1`; defaulting to `--fill-style marker` and `--caption-preset classic` when captions exist) and update `results_svg/gallery.html` via [build_player.py](../../../svg_anim/build_player.py) (`--gallery` auto-detects `9:16`, `16:9`, and `1:1` badges plus `_player_9x16.html` / `_anim_9x16.mp4` and `_player_1x1.html` / `_anim_1x1.mp4` variant buttons; pass `--slugs` whenever including new slugs):
    ```bash
-   # Optional: pass --music-file "$OUT_SVG/<SLUG>_music_fitted.mp3" --audio-mode mix (plus --embed-music for single-file self-contained HTML):
+   # Optional: pass --voiceover "$OUT_SVG/vo_track.wav" --captions "$OUT_SVG/captions.json" --caption-preset classic and/or --music-file "$OUT_SVG/<SLUG>_music_fitted.mp3" --audio-mode mix (plus --embed-music for single-file self-contained HTML):
    uv run svg_anim/build_player.py \
      --svg "$OUT_SVG/<SLUG>_structured.svg" \
      --timeline "$OUT_SVG/timeline.json" \
      --manifest "$OUT_SVG/elements_manifest.json" \
      --audio-events "$OUT_SVG/audio_events.json" \
+     --fill-style marker \
      --output "$OUT_SVG/<SLUG>_player.html"
 
    uv run svg_anim/build_player.py \
@@ -243,18 +263,21 @@ uv run svg_anim/audit_svg_anim.py --slug "<SLUG>" --gate all --audio-mode auto
 
 ---
 
-## Approach B: Omni Phase-4 4K Tight Zoom & Zero-Jitter Pipeline (`scripts/` → `results_omni/`)
+## Approach B (Opt-In — Omni Only): Omni Phase-4 4K Tight Zoom & Zero-Jitter Pipeline (`scripts/` → `results_omni/`)
+
+> Only run Approach B if the user explicitly asks for Gemini Omni generative video (otherwise use **Approach A — SVG Vector Animation** above).
 
 Start from Steps **P1–P2** (`inputs_4k/upscaled_4k_<SLUG>.jpg`, `inputs_4k/blank_4k_<SLUG>.jpg`, `inputs_4k/bw_4k_<SLUG>.jpg`), using system `python3` (stdlib-only).
 
-### Step B1 — Plan Tight Semantic Sections (`cw/W <= 0.62`) & Export `1920x1080` Crops
+### Step B1 — Plan Tight Semantic Sections & Export `1080x1920` (`9:16` Default) or `1920x1080` (`16:9`) Crops
 
-1. Run [plan_sections.py](../../../scripts/plan_sections.py) with `--max-w-frac 0.62` (passing `--hint` to split mega-wide headers or tall multi-block columns into logical sub-sections; note `composite_layer` preserves existing completed ink strokes across feathered polygon borders):
+1. Run [plan_sections.py](../../../scripts/plan_sections.py) with `--aspect-ratio auto` (auto-resolves `9:16 -> 1080x1920` on vertical `9:16` masters, or `16:9 -> 1920x1080` on landscape) and `--max-w-frac 0.62` (passing `--hint` to split mega-wide headers or tall multi-block columns into logical sub-sections; note `composite_layer` preserves existing completed ink strokes across feathered polygon borders):
    ```bash
    python3 scripts/plan_sections.py \
      --target "inputs_4k/upscaled_4k_<SLUG>.jpg" \
      --blank "inputs_4k/blank_4k_<SLUG>.jpg" \
      --bw "inputs_4k/bw_4k_<SLUG>.jpg" \
+     --aspect-ratio auto \
      --max-w-frac 0.62 \
      --out-dir "sections/<SLUG>"
    ```
@@ -277,7 +300,7 @@ Start from Steps **P1–P2** (`inputs_4k/upscaled_4k_<SLUG>.jpg`, `inputs_4k/bla
 
 1. Write `sections/<SLUG>/prompts.json` following the schema in [references/prompts.md](./references/prompts.md) so every section (`1..N`) specifies:
    - Exact **within-section title-first order** (banner/header first, then numbered/top-to-bottom items).
-   - Exact **locked hues** AND **matching physical marker barrel/cap/nib color** for every stroke (so a blue marker never lays down yellow ink, nor a black marker green ink).
+   - Exact **locked hues** AND **matching physical felt-tip marker barrel/cap/nib color** for every stroke (always felt-tip markers instead of watercolor brushes, so a blue marker never lays down yellow ink, nor a black marker green ink).
    - **Constant ambient paper background tone** throughout (allowing natural localized hand shadows without global paper darkening or warm/white shift).
    - Already-colored neighbor fragments locked completely untouched, and one consistent right hand entering/exiting cleanly off bottom-right (`"5s"`–`"6s"` default; `"7s"`–`"8s"` allowed for dense 4–5 color Stage-B passes, verifying `0.0px` `stageA->stageB` seam registration and sharpness).
 2. Run [run_phase3_pipeline.py](../../../scripts/run_phase3_pipeline.py) (`--lock-neighbors` enabled by default), which generates `-m gemini-omni-1.2-flash` `1080p` clips, runs [clean_subclip.py](../../../scripts/clean_subclip.py) + `gemini-4-neon` micro-audits (`no_op_air_coloring`, `wrong_color_then_snap`, `marker_barrel_hue_mismatch`, `logical_title_first_order`, `hand_exited_cleanly`), cleanly cuts `>= 0.40s` no-op intervals, re-rolls failing stages, stitches, and composites:
@@ -314,9 +337,10 @@ Start from Steps **P1–P2** (`inputs_4k/upscaled_4k_<SLUG>.jpg`, `inputs_4k/bla
 If re-compositing manually from cleaned `sec_*/stitched.mp4` clips, run [composite_zoom_video.py](../../../scripts/composite_zoom_video.py):
 
 ```bash
+# 9:16 (default): --width 1080 --height 1920 | 16:9: --width 1920 --height 1080
 python3 scripts/composite_zoom_video.py \
   --sections-dir "sections/<SLUG>" \
-  --width 1920 --height 1080 \
+  --width 1080 --height 1920 \
   --clips "$RUN_DIR"/sec_*/stitched.mp4 \
   --output "$RUN_DIR/output.mp4" \
   --summary-json "$RUN_DIR/meta.json" \
@@ -325,7 +349,7 @@ python3 scripts/composite_zoom_video.py \
   --lock-neighbors
 ```
 
-- Uses exact `u=1` `round(...)` + `crop_ref` seam locking (`0.0 px` shift), existing-ink-protected `--lock-neighbors` dilation, `2 fps` temporal + `16-bit` `rgb48be`/`gbrp16le` **`flags=bilinear` + `clip(...,0,65535)`** paper normalization, and video-synchronized audio denoising + activity gating (`highpass` + adaptive `afftdn` + `amultiply`, opt out via `--no-audio-clean`). Pass `--music` (or `--audio-mode mix|music`, `--music-prompt "..."`, `--music-file <path>`) to mix or replace foley with Lyria background music (also supported on `run_phase3_pipeline.py` and standalone `python3 scripts/generate_music.py --video <in.mp4> --output <out.mp4>` for Approach C).
+- Uses exact `u=1` `round(...)` + `crop_ref` seam locking (`0.0 px` shift), existing-ink-protected `--lock-neighbors` dilation, `2 fps` temporal + `16-bit` `rgb48be`/`gbrp16le` **`flags=bilinear` + `clip(...,0,65535)`** paper normalization, and video-synchronized audio denoising + activity gating (`highpass` + adaptive `afftdn` + `amultiply`, opt out via `--no-audio-clean`). Pass `--music` (or `--audio-mode mix|music`, `--music-prompt "..."`, `--music-file <path>`) to mix or replace foley with Lyria background music (also supported on `run_phase3_pipeline.py` and standalone `python3 scripts/generate_music.py --video <in.mp4> --output <out.mp4>` for Approach C). When burning voiceover captions onto Omni videos, default to **`classic` white text on black background (`--caption-preset classic`)**.
 
 ### Step B4 — Strict 12-Gate Sharpness & Zero-Jitter Audit (`analyze_zoom_v4.sh`)
 
@@ -333,7 +357,7 @@ python3 scripts/composite_zoom_video.py \
    ```bash
    ./scripts/analyze_zoom_v4.sh \
      "$RUN_DIR/output.mp4" \
-     "inputs_4k/<SLUG>_16x9.jpg" \
+     "inputs_4k/upscaled_4k_<SLUG>.jpg" \
      "sections/<SLUG>" \
      "$RUN_DIR/report"
    ```
@@ -343,12 +367,12 @@ python3 scripts/composite_zoom_video.py \
 
 ---
 
-## Approach C: Omni Fast Full-Canvas Static Pipeline (`1080p`, ~19s)
+## Approach C (Opt-In — Omni Only): Omni Fast Full-Canvas Static Pipeline (`1080p`, ~19s)
 
-Use when minimal Omni cost matters more than zoomed section focus:
+Use only when the user explicitly requests fast static Gemini Omni video instead of Approach A (SVG):
 
-1. Pad to `16:9`, synthesize `inputs/blank_<SLUG>.jpg`, and strip color fills with `gemini-nano-banana-2.1` using the Mode 2 B&W fallback prompt in [references/prompts.md](./references/prompts.md).
-2. Run full-canvas Stage 1 (`10s`: `blank -> bw`) and Stage 2 (`10s`: `bw -> final`) using the Mode 2 prompts from [references/prompts.md](./references/prompts.md).
+1. Pad to `9:16` (default; or `16:9` for landscape inputs), synthesize `inputs/blank_<SLUG>.jpg`, and strip color fills with `gemini-nano-banana-2.1` using the Mode 2 B&W fallback prompt in [references/prompts.md](./references/prompts.md).
+2. Run full-canvas Stage 1 (`10s`: `blank -> bw`) and Stage 2 (`10s`: `bw -> final`, felt-tip markers) using the Mode 2 prompts from [references/prompts.md](./references/prompts.md).
 3. Trim Stage 1 cleanly after hand exit (e.g., `end=9.50`, `offset=9.375`) and stitch with a 3-frame `0.125s` `xfade` (prompts in [references/prompts.md](./references/prompts.md)).
 4. *(Optional Lyria music)* Mix or replace audio on the stitched MP4 without re-encoding video:
    ```bash
@@ -358,4 +382,4 @@ Use when minimal Omni cost matters more than zoomed section focus:
      --audio-mode mix \
      --music-prompt "upbeat acoustic guitar and marimba, cheerful explainer mood"
    ```
-5. Verify with `./scripts/analyze_video.sh <output.mp4> inputs/<SLUG>_16x9.jpg <report_dir>` and `read_file` on `contact_sheet.png`, `frame_first.png`, `frame_last.png`.
+5. Verify with `./scripts/analyze_video.sh <output.mp4> inputs_4k/<SLUG>_9x16.jpg <report_dir>` (or `inputs/<SLUG>_16x9.jpg` for landscape) and `read_file` on `contact_sheet.png`, `frame_first.png`, `frame_last.png`.

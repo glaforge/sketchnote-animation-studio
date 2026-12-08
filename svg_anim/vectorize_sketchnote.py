@@ -1,4 +1,19 @@
 #!/usr/bin/env python3
+
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 """Pixel-locked hierarchical SVG vectorizer for sketchnote animations.
 
 Extracts:
@@ -327,7 +342,7 @@ def _cluster_text_lines_ltr(comps: list[dict[str, Any]]) -> list[dict[str, Any]]
     glyph_hs = sorted(c["bbox_1920"][3] for c in comps if c["bbox_1920"][3] < 120.0)
     hs = glyph_hs if glyph_hs else sorted(c["bbox_1920"][3] for c in comps)
     p75_h = hs[min(len(hs) - 1, int(0.75 * (len(hs) - 1)))]
-    core_thresh = max(6.0, 0.62 * p75_h)
+    core_thresh = max(6.0, 0.45 * p75_h)
 
     structural_frames: list[dict[str, Any]] = []
     normal_glyphs: list[dict[str, Any]] = []
@@ -408,7 +423,7 @@ def _cluster_text_lines_ltr(comps: list[dict[str, Any]]) -> list[dict[str, Any]]
                 is_below = (sy0 >= gy1 - 0.35 * gh) and (gx0 <= s_xc <= gx1)
                 if is_above or is_below:
                     v_gap = max(0.0, gy0 - sy1, sy0 - gy1)
-                    if v_gap <= 1.2 * gh:
+                    if v_gap <= 0.65 * gh:
                         score = (v_gap, abs(s_xc - (gx0 + 0.5 * gw)))
                         if score < best_score:
                             best_score = score

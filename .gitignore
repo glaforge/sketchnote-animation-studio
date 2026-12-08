@@ -26,3 +26,7 @@ research/sketchnote_prompt_eval/r2/
 
 # Loose generated sketchnote copy
 sketchnote_project_summary_9x16.jpg
+
+# Experiments and generated audio audition outputs
+experiments_v4/
+svg_anim/assets/audio/audition/

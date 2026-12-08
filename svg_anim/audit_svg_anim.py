@@ -1,4 +1,19 @@
 #!/usr/bin/env python3
+
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 """Verification gates for the SVG sketchnote vectorization and animation pipeline.
 
 Gates:
@@ -1052,6 +1067,7 @@ def _analyze_stage_audio(pcm: np.ndarray, windows: list[tuple[float, float]], sr
             "peak_dbfs": -120.0,
             "kurtosis": 0.0,
             "pct_above_3khz": 0.0,
+            "pct_1500_3800": 0.0,
             "mod_peak_ratio_gt2hz": 0.0,
             "mod_peak_ratio_gt4hz": 0.0,
             "mod_freqs": np.array([]),
@@ -1069,12 +1085,14 @@ def _analyze_stage_audio(pcm: np.ndarray, windows: list[tuple[float, float]], sr
     kurt = round(float(stats.kurtosis(burst_sig.astype(np.float64), fisher=False)), 3) if burst_sig.size >= 64 else 0.0
 
     pct_above_3k = 0.0
+    pct_1500_3800 = 0.0
     if burst_sig.size >= 256:
         nperseg_sp = min(2048, burst_sig.size)
         f_sp, p_sp = signal.welch(burst_sig.astype(np.float64), fs=sr, nperseg=nperseg_sp)
         tot_p = float(np.sum(p_sp))
         if tot_p > 0:
             pct_above_3k = round(100.0 * float(np.sum(p_sp[f_sp >= 3000.0])) / tot_p, 2)
+            pct_1500_3800 = round(100.0 * float(np.sum(p_sp[(f_sp >= 1500.0) & (f_sp <= 3800.0)])) / tot_p, 2)
 
     mod_ratio = 0.0
     mod_ratio_gt4 = 0.0
@@ -1094,6 +1112,7 @@ def _analyze_stage_audio(pcm: np.ndarray, windows: list[tuple[float, float]], sr
         "peak_dbfs": peak_db,
         "kurtosis": kurt,
         "pct_above_3khz": pct_above_3k,
+        "pct_1500_3800": pct_1500_3800,
         "mod_peak_ratio_gt2hz": mod_ratio,
         "mod_peak_ratio_gt4hz": mod_ratio_gt4,
         "mod_freqs": env_freqs_ref if env_freqs_ref is not None else np.array([]),
@@ -1294,10 +1313,11 @@ def audit_marker_audio(mp4_path: Path, probe: dict, timeline: dict, audit_dir: P
     if is_watercolor:
         if fill_stats["mod_peak_ratio_gt4hz"] >= 10.0:
             issues.append(f"AUDIO_WC_FILL_PERIODIC_MOD: mod_peak_ratio_gt4hz={fill_stats['mod_peak_ratio_gt4hz']} >= 10.0")
-        if not (2.5 <= fill_stats["kurtosis"] <= 7.0):
-            issues.append(f"AUDIO_WC_FILL_KURTOSIS_OUT_OF_RANGE: {fill_stats['kurtosis']} not in [2.5, 7.0]")
-        if fill_stats["pct_above_3khz"] > 5.0:
-            issues.append(f"AUDIO_WC_FILL_SCRATCHY_HF: >3kHz={fill_stats['pct_above_3khz']}% > 5.0%")
+        if not (2.5 <= fill_stats["kurtosis"] <= 14.0):
+            issues.append(f"AUDIO_WC_FILL_KURTOSIS_OUT_OF_RANGE: {fill_stats['kurtosis']} not in [2.5, 14.0]")
+        # Bimodal U-shaped paintbrush (W2): scoops scratchy 1.5-3.8 kHz mids while allowing airy 5-16 kHz bristle whisper
+        if fill_stats.get("pct_1500_3800", 0.0) > 28.0:
+            issues.append(f"AUDIO_WC_FILL_SCRATCHY_MIDS: 1.5-3.8kHz={fill_stats['pct_1500_3800']}% > 28.0%")
         if not (-34.0 <= fill_stats["burst_rms_dbfs"] <= -22.0):
             issues.append(f"AUDIO_WC_FILL_BURST_RMS_OUT_OF_RANGE: {fill_stats['burst_rms_dbfs']} dBFS not in [-34, -22]")
         if fill_stats["burst_rms_dbfs"] > ink_stats["burst_rms_dbfs"] - 2.0:

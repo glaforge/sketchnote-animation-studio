@@ -224,6 +224,13 @@ Both pipelines support optional AI-generated instrumental background music via G
 - **Interactive HTML Studio Player, Omni & Standalone MP4s:** Pass `--music-file <track.mp3>` (`--audio-mode mix|music`, plus optional `--embed-music` for single-file HTML) to `build_player.py` for live Foley/Music toggles, volume sliders, and local audio loading. The same `--music` / `--audio-mode` / `--music-prompt` / `--music-model` / `--music-file` / `--music-db` flags work on `synth_audio.py`, `run_phase3_pipeline.py`, `composite_zoom_video.py`, and standalone `python3 scripts/generate_music.py --video <in.mp4> --output <out.mp4>`.
 - **Automatic duration fit & looping:** Tracks shorter than the video automatically trim dead boundary silence and loop with smooth equal-power `qsin` crossfades (`--music-crossfade`, default `3.0s`), plus `0.35s` fade-in and `2.5s` fade-out (`--music-fade-out`). Verify music-enabled Approach A renders with `uv run svg_anim/audit_svg_anim.py --slug my_note --gate audio --audio-mode auto`.
 
+## Voiceover, Human Narrator Video & Captions (`svg_anim/voiceover.py`, `camera_pip.py`, `captions.py`)
+
+- **Script Drafting with Closing CTA:** `voiceover.py draft-script` always suggests and weaves a clear **call to action (CTA)** into the final section (also surfaced as `cta_suggestion` in `vo_script.json` / `vo_script.md`).
+- **0.5s Non-Voice Lead-In (Music Starts Immediately):** `animate_svg.py` (`--vo-lead-in 0.50`) and `voiceover.py assemble` (`--min-lead-in 0.50`) guarantee at least **0.50s of non-voice at the start** of TTS/voiceover videos, while Lyria background music (if enabled) begins immediately at `t = 0.0`.
+- **Human Narrator Video (Intro/Outro Split + Middle Medallion, Zero Drawing Overlap):** When a real human narrator video is provided via `camera_pip.py build`, the speaker is shown prominently in a **`>= 50%` viewport split panel ONLY at the beginning (intro) and end (closing CTA)**, and as a **medallion incrustation** across middle sections (`dynamic` / `always_speaking`; `hook_outro` shows intro + CTA only; `medallion` uses medallions throughout). Zero overlap over what is being drawn in the sketchnote is strictly enforced (middle medallions skip crowded cards rather than overlapping ink, and intro/outro panels use open-half placement + automatic reframing if needed).
+- **Face-Safe Captions (`--caption-preset classic` default):** `camera_pip.py` tracks exact screen-space `face_box_frac` and adjusts `captions.json` so captions **never overlap the speaker's face**, reinforced at render time in `captions.py`, `render_svg_video.py`, and `build_player.py`.
+
 ## Repository Structure
 
 - `.agents/skills/` — Agent skills for [generate-sketchnote](.agents/skills/generate-sketchnote/SKILL.md) (4K sketchnote creation) and [animate-sketchnote](.agents/skills/animate-sketchnote/SKILL.md) (SVG & Omni animation runbook).
@@ -233,3 +240,15 @@ Both pipelines support optional AI-generated instrumental background music via G
 - `inputs_4k/` & `sections/` — Unified `4K` masters (`16:9` / `1:1` / `9:16`), `0px`-drift B&W intermediates, tight section plans, overlays, cumulative states, cropped triplets, and tailored Omni `prompts.json`.
 - `results_omni/` — Phase-4 Omni deliverables, `1:1` `v3 vs v4` sharpness comparisons, `6x6` contact sheets, and `phase4_report.md`.
 - `inputs/` & `research/sketchnote_prompt_eval/` — Original and generated `4K` sketchnotes, Prompt Framework v2 evaluation (`prompt_spec.md`, `eval_report.md`), and `check_sketchnote.py`.
+
+## Assets & Attribution
+
+- **Marker Foley Sample (`svg_anim/assets/audio/freesound_757215_marker_loop.wav`):** Derived from [Freesound #757215 ("Marker on Paper")](https://freesound.org/s/757215/) by `HenKonen` (licensed under **CC0 1.0 Public Domain**), trimmed and high-pass filtered (>220 Hz) into a seamless stroke loop for `svg_anim/synth_audio.py`. Fineliner pen and paintbrush foley are synthesized purely via DSP (no external audio samples).
+
+## License
+
+This project is licensed under the Apache License, Version 2.0. See the [LICENSE](LICENSE) file for details.
+
+## Disclaimer
+
+This is not an officially supported Google product. This project is not eligible for the [Google Open Source Software Vulnerability Rewards Program](https://bughunters.google.com/open-source-security).

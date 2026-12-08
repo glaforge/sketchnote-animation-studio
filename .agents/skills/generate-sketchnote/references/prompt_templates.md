@@ -30,44 +30,26 @@ CANVAS & STYLE INVARIANTS:
   Smooth rich #111111 black gel pen ink with confident, slightly bolder hand-drawn outlines, expressive micro-diagrams, numbered circular badges, and directional curved arrows.
   ```
 
-### Highlight Medium Presets
+### Highlight Medium Presets (Default: Markers — Not Watercolor)
 
-- **`MEDIUM_PASTEL`:**
+- **`MEDIUM_PASTEL` (Default):**
   ```text
   Stabilo-style pastel marker highlighters ONLY in soft Sky Blue (#BAE6FD), Mint Green (#BBF7D0), Butter Yellow (#FEF08A), Coral Pink (#FECACA), and Lavender (#E9D5FF). Apply smooth flat chisel-tip highlight swipes neatly underneath #111111 text, behind numbered badges, and inside small icon accents. Keep pastel fills strictly inside cards and headers—never flooding full card backgrounds and never bleeding into white gutters.
   ```
-- **`MEDIUM_FLUO`:**
+- **`MEDIUM_FLUO` (Vibrant Marker Option):**
   ```text
   Vibrant fluorescent chisel-tip highlighter accents ONLY in Neon Yellow (#FEF04A), Bright Cyan (#67E8F9), Electric Lime (#A3E635), and Hot Coral (#FDA4AF). Apply crisp bright underline bars, pill highlights, and small icon accents that stay airy and high-contrast underneath razor-sharp #111111 black text (never dark or muddy). Keep all highlights strictly inside cards—never bleeding into white gutters.
   ```
-- **`MEDIUM_WATERCOLOR_V2` (Strict Anti-Flood Rule):**
+- **`MEDIUM_WATERCOLOR_V2` *(Opt-In Only — use ONLY if explicitly requested by the user; default to markers)*:**
   ```text
   Soft translucent watercolor wash highlights ONLY in light pastel tints: pale Cerulean (#C7E8FA), Mint Sage (#CCF5DC), warm Lemon (#FEF4B8), Blush Rose (#FDD5D5), and Soft Lilac (#EBD9FC). STRICT ANTI-FLOOD RULE: Card interiors MUST remain pure #FFFFFF white (>= 65% of every card interior is untouched #FFFFFF)! Apply watercolor ONLY as small localized translucent brush clouds/puddles (each covering < 25% of a card, <= 18% of total canvas, >= 78% lightness) strictly behind numbered badges, section title lines, and small icon accents — NEVER flood entire cards with solid color, NEVER tint the pure #FFFFFF canvas, and NEVER bleed across white gutters between cards.
   ```
 
 ---
 
-## 2. Aspect-Ratio Layout Blueprints
+## 2. Aspect-Ratio Layout Blueprints (Default: `9:16` Vertical)
 
-### `LAYOUT_16x9` (Landscape `3840x2160`)
-
-```text
-ASPECT & LAYOUT BLUEPRINT (16:9 Landscape):
-- HEADER ZONE (top 16-20%, staying below the 4% top margin): Compact centered hand-drawn title ribbon/banner strictly <= 62-65% of canvas width, flanked on the left and right corners by small expressive topic doodles, with a crisp 1-line subtitle + author/date line directly beneath.
-- BODY ZONE (middle 72-76%): Symmetrical 2x2 grid (cards <= 44% width) OR 3+2 grid (top row 3 cards <= 29% width, bottom row 2 cards <= 42% width) OR compact central hub (<= 26% width) + 4-5 radial clusters (<= 34% width). Separate every card/cluster with wide pure #FFFFFF vertical and horizontal gutters (>= 6%). Draw curved flow arrows cleanly through the gutters in reading order (01 -> 02 -> ... -> 0N).
-- FOOTER ZONE (bottom 5-7%, staying above the 4% bottom margin): Compact source URL pill at bottom-right or centered below body (never spanning full width).
-```
-
-### `LAYOUT_1x1` (Square `2160x2160`)
-
-```text
-ASPECT & LAYOUT BLUEPRINT (1:1 Square):
-- HEADER ZONE (top 15-18%, staying below the 4% top margin): Compact centered title banner strictly <= 62% of canvas width, flanked by small corner doodles, plus 1-line subtitle/author line.
-- BODY ZONE (middle 74-78%): Either 2x2 quadrant cards OR a compact central hub (<= 34% wide x 24% tall) surrounded by 4 corner clusters (each strictly <= 44% width and <= 40% height). Maintain unmistakable pure #FFFFFF cross-gutters (>= 6% vertical center channel and >= 6% horizontal middle channel) and route curved directional arrows cleanly through gutters.
-- FOOTER ZONE (bottom 5-6%, staying above the 4% bottom margin): Compact centered or bottom-right source pill (<= 55% width).
-```
-
-### `LAYOUT_9x16_STAGGERED` (Vertical `2160x3840` — Critical Anti-Stacking Rule)
+### `LAYOUT_9x16_STAGGERED` (Default — Vertical `2160x3840`, Critical Anti-Stacking Rule)
 
 ```text
 ASPECT & LAYOUT BLUEPRINT (9:16 Vertical — MANDATORY 2-COLUMN STAGGERED ZIG-ZAG):
@@ -79,6 +61,24 @@ ASPECT & LAYOUT BLUEPRINT (9:16 Vertical — MANDATORY 2-COLUMN STAGGERED ZIG-ZA
   - Stagger vertical positions slightly so cards form an S-curve zig-zag winding path: 01 (upper-left) -> 02 (upper-right, staggered slightly lower) -> 03 (mid-left) -> 04 (mid-right) -> 05 (lower-left) -> 06 (bottom-right).
   - Route playful curved arrows across the center #FFFFFF gutter from card to card.
 - FOOTER ZONE (bottom 4-5%, staying above the 4% bottom margin): Compact centered source URL pill (<= 55% width).
+```
+
+### `LAYOUT_16x9` (Landscape `3840x2160` — Optional)
+
+```text
+ASPECT & LAYOUT BLUEPRINT (16:9 Landscape):
+- HEADER ZONE (top 16-20%, staying below the 4% top margin): Compact centered hand-drawn title ribbon/banner strictly <= 62-65% of canvas width, flanked on the left and right corners by small expressive topic doodles, with a crisp 1-line subtitle + author/date line directly beneath.
+- BODY ZONE (middle 72-76%): Symmetrical 2x2 grid (cards <= 44% width) OR 3+2 grid (top row 3 cards <= 29% width, bottom row 2 cards <= 42% width) OR compact central hub (<= 26% width) + 4-5 radial clusters (<= 34% width). Separate every card/cluster with wide pure #FFFFFF vertical and horizontal gutters (>= 6%). Draw curved flow arrows cleanly through the gutters in reading order (01 -> 02 -> ... -> 0N).
+- FOOTER ZONE (bottom 5-7%, staying above the 4% bottom margin): Compact source URL pill at bottom-right or centered below body (never spanning full width).
+```
+
+### `LAYOUT_1x1` (Square `2160x2160` — Optional)
+
+```text
+ASPECT & LAYOUT BLUEPRINT (1:1 Square):
+- HEADER ZONE (top 15-18%, staying below the 4% top margin): Compact centered title banner strictly <= 62% of canvas width, flanked by small corner doodles, plus 1-line subtitle/author line.
+- BODY ZONE (middle 74-78%): Either 2x2 quadrant cards OR a compact central hub (<= 34% wide x 24% tall) surrounded by 4 corner clusters (each strictly <= 44% width and <= 40% height). Maintain unmistakable pure #FFFFFF cross-gutters (>= 6% vertical center channel and >= 6% horizontal middle channel) and route curved directional arrows cleanly through gutters.
+- FOOTER ZONE (bottom 5-6%, staying above the 4% bottom margin): Compact centered or bottom-right source pill (<= 55% width).
 ```
 
 ### `LAYOUT_CENTER_HUB` (Custom Central Topic Header + 4 Surrounding Panels — Any Aspect Ratio)
@@ -107,10 +107,10 @@ Replace `<...>` placeholders (use **newlines or semicolons** inside bullet descr
 <COMMON_CANVAS_V2>
 
 LINEWORK & MEDIUM:
-- Linework: <PEN_FINELINER or PEN_GEL>
-- Highlight Medium: <MEDIUM_PASTEL, MEDIUM_FLUO, or MEDIUM_WATERCOLOR_V2>
+- Linework: <PEN_FINELINER (default) or PEN_GEL>
+- Highlight Medium: <MEDIUM_PASTEL (default) or MEDIUM_FLUO>  (use markers instead of watercolor by default)
 
-<LAYOUT_16x9, LAYOUT_1x1, LAYOUT_9x16_STAGGERED, or LAYOUT_CENTER_HUB>
+<LAYOUT_9x16_STAGGERED (default), LAYOUT_16x9, LAYOUT_1x1, or LAYOUT_CENTER_HUB>
 
 USER CUSTOMIZATION (optional — omit lines not requested):
 - Content Focus: <EXACT_FOCUS_ASPECTS_AND_OMISSIONS>
@@ -135,9 +135,28 @@ VERBATIM SPELLING LOCK (every quoted token—including author and source—must 
 
 ---
 
-## 4. Worked Examples (Proven in Round 2 Evaluation)
+## 4. Worked Examples
 
-### Example A — `16:9` Landscape (`fineliner` + `pastel-marker`, `3+2` Grid)
+### Example A (Default) — `9:16` Vertical (`fineliner` + `pastel-marker`, 2-Column Staggered Zig-Zag)
+
+Recommended default pattern (`9:16` vertical, `2160x3840`, 2-column staggered zig-zag, flat Stabilo-style chisel-tip pastel markers instead of watercolor):
+
+```text
+<COMMON_CANVAS_V2>
+Linework: <PEN_FINELINER>
+Highlight Medium: <MEDIUM_PASTEL> (card interiors >= 65% pure untouched #FFFFFF; crisp flat pastel chisel-tip marker swipes ONLY behind badges/titles/icons)
+Layout: 9:16 vertical, compact centered top title emblem (<= 60% width, NO full-width outer box, NO literal quotes) reading NOW I CAN DO ANYTHING — SO WHAT'S WORTH DOING? with subtitle "Tom Greenaway · 26 Nov, 2026". Below header, 2-column staggered zig-zag S-curve of 5 cards + 1 bottom-right mantra card (each strictly <= 44% width) separated by a continuous >= 8% center #FFFFFF gutter:
+- 01 (upper-left, x=4..45%, Sky Blue #BAE6FD marker): WHEN CODE IS FREE; overflowing {} wand/laptop doodle; "Bill Gates: taste not to max out tech"; "Gemini Neon, Gemini Argon, Antigravity, Claude Code"; "Free code -> automatic feature creep"
+- 02 (upper-right, staggered lower, x=55..96%, Coral Pink #FECACA marker): PARIS 3D SPIRAL; Eiffel Tower + Metro + NO sign; "Started: Paris in 3D + Metro"; "Ballooned: les grandes lignes, Race Condition, Sydney, Rio, SF, NY, Zurich, Warsaw"
+- 03 (mid-left, x=4..45%, Mint Green #BBF7D0 marker): CONSTRAINTS HELPED; brake pedal + Duet (2019) circle; "Effort used to brake bloat"; "Duet (2019): grasped from 5 feet away"
+- 04 (mid-right, staggered lower, x=55..96%, Butter Yellow #FEF08A marker): POWER OF SAYING NO; scissors pruning 10-min prototype branch beside North Star; "Steve Jobs / Tim Cook: say no to 100 good ideas"; "Delete working 10-minute prototypes"
+- 05 (lower-left, x=4..45%, Lavender #E9D5FF marker): FIVE FOCUS FILTERS; funnel with 1-line & 5s eye icons; "One sentence & Over the shoulder (5 seconds)"; "'not now' folder; prototype to throw away"
+- 06 (bottom-right, x=55..96%, Sky Blue #BAE6FD + Butter Yellow #FEF08A marker): CORE MANTRA & SOURCE; bold hand-lettered "Focus is everything." + compact pill "tomgreenaway.com/blog/whats-worth-doing"
+Route curved zig-zag arrows across center white gutter: 01 -> 02 -> 03 -> 04 -> 05 -> 06.
+VERBATIM SPELLING LOCK: "NOW I CAN DO ANYTHING", "SO WHAT'S WORTH DOING?", "Tom Greenaway", "26 Nov, 2026", "Bill Gates", "Gemini Neon", "Gemini Argon", "Antigravity", "Claude Code", "feature creep", "Paris in 3D", "les grandes lignes", "Race Condition", "Sydney", "Rio", "Zurich", "Warsaw", "Duet", "2019", "5 feet", "Steve Jobs", "Tim Cook", "100", "10-minute", "5 seconds", "not now", "prototype to throw away", "Focus is everything.", "tomgreenaway.com/blog/whats-worth-doing".
+```
+
+### Example B — `16:9` Landscape (`fineliner` + `pastel-marker`, `3+2` Grid)
 
 Used for `08_quanta_ai_math_16x9.jpg` (`96.81%` border purity, `0` typos, `1.70x–2.32x` body zoom):
 
@@ -156,7 +175,7 @@ Route curved gutter arrow 03 -> 04 cleanly through the horizontal center #FFFFFF
 VERBATIM SPELLING LOCK: "THE AI REVOLUTION IN MATH HAS ARRIVED", "Konstantin Kakaes", "Quanta Magazine", "April 13, 2026", "5/6", "IMO", "First Proof", ">5/10", "Terence Tao", "Daniel Litt", "AlphaEvolve", "Gemini", "Python", "67", "23", "36", "Bruhat", "hypercubes", "n = 2^4", "Johannes Schmitt", "Ernest Ryu", "ChatGPT", "verifier", "Nesterov", "1983", "12 hours", "Ravi Vakil", "DeepThink", "FullProof", "ocean of slop", "Joel David Hamkins", "autoformalization", "mental muscles", "Ken Ono", "jumping robots", "6-foot", "Mount Everest", "Igor Pak", "pi + e", "Akshay Venkatesh".
 ```
 
-### Example B — `1:1` Square (`gel-pen` + `fluo-marker`, Hub + 4 Corners)
+### Example C — `1:1` Square (`gel-pen` + `fluo-marker`, Hub + 4 Corners)
 
 Used for `09_knowledge_repr_1x1.jpg` (`93.79%` border purity, `0` typos, `1.61x–1.91x` body zoom):
 
@@ -172,25 +191,6 @@ Layout: 1:1 square, compact header banner (<= 62% width, NO literal quotes) read
 - 05 (bottom-right, Neon Yellow #FEF04A + Bright Cyan #67E8F9): GOVERNANCE & STANDARDS; compass/ruler + YAML card stamped OKF v0.2; "Governed schemas & lifecycle rules"; "Open Knowledge Format (OKF v0.2, June 2026)"; "LangChain OpenWiki CLI"
 Compact centered footer pill: "coffeecup.tech/docs/tw_withAI/knowledge_representations".
 VERBATIM SPELLING LOCK: "WHEN AI BECOMES A DOCUMENTATION CONSUMER", "Florence Venisse", "CoffeeCup.tech", "Oct 19, 2026", "documentation consumer", "RAG", "provenance", "lifecycle status", "Same knowledge. Different consumers.", "Markdown Twin", "llms.txt", "Jeremy Howard", "2024", "Aug 2026", "Confluence", "reStructuredText", "AsciiDoc", "DRIFT", "Derive, don't duplicate", "Knowledge", "Representation", "Presentation", "Consumption", "JSON-LD", "Schema.org", "Mermaid", "MCP", "Single-Source Derivation", "Knowledge Aggregation", "Multi-Representation Publishing", "Open Knowledge Format (OKF)", "OKF v0.2", "June 2026", "LangChain", "OpenWiki".
-```
-
-### Example C — `9:16` Vertical (`fineliner` + `watercolor`, 2-Column Staggered Zig-Zag)
-
-Used for `10_whats_worth_doing_9x16.jpg` (`100.0%` border purity, `73.11%` global white, `0` typos, `1.73x–2.37x` body zoom):
-
-```text
-<COMMON_CANVAS_V2>
-Linework: <PEN_FINELINER>
-Highlight Medium: <MEDIUM_WATERCOLOR_V2> (card interiors >= 65% pure untouched #FFFFFF; localized soft clouds ONLY behind badges/titles/icons)
-Layout: 9:16 vertical, compact centered top title emblem (<= 60% width, NO full-width outer box, NO literal quotes) reading NOW I CAN DO ANYTHING — SO WHAT'S WORTH DOING? with subtitle "Tom Greenaway · 26 Nov, 2026". Below header, 2-column staggered zig-zag S-curve of 5 cards + 1 bottom-right mantra card (each strictly <= 44% width) separated by a continuous >= 8% center #FFFFFF gutter:
-- 01 (upper-left, x=4..45%, Cerulean #C7E8FA wash): WHEN CODE IS FREE; overflowing {} wand/laptop doodle; "Bill Gates: taste not to max out tech"; "Gemini Neon, Gemini Argon, Antigravity, Claude Code"; "Free code -> automatic feature creep"
-- 02 (upper-right, staggered lower, x=55..96%, Blush Rose #FDD5D5 wash): PARIS 3D SPIRAL; Eiffel Tower + Metro + NO sign; "Started: Paris in 3D + Metro"; "Ballooned: les grandes lignes, Race Condition, Sydney, Rio, SF, NY, Zurich, Warsaw"
-- 03 (mid-left, x=4..45%, Mint Sage #CCF5DC wash): CONSTRAINTS HELPED; brake pedal + Duet (2019) circle; "Effort used to brake bloat"; "Duet (2019): grasped from 5 feet away"
-- 04 (mid-right, staggered lower, x=55..96%, Lemon #FEF4B8 wash): POWER OF SAYING NO; scissors pruning 10-min prototype branch beside North Star; "Steve Jobs / Tim Cook: say no to 100 good ideas"; "Delete working 10-minute prototypes"
-- 05 (lower-left, x=4..45%, Soft Lilac #EBD9FC wash): FIVE FOCUS FILTERS; funnel with 1-line & 5s eye icons; "One sentence & Over the shoulder (5 seconds)"; "'not now' folder; prototype to throw away"
-- 06 (bottom-right, x=55..96%, Cerulean #C7E8FA + Lemon #FEF4B8 wash): CORE MANTRA & SOURCE; bold hand-lettered "Focus is everything." + compact pill "tomgreenaway.com/blog/whats-worth-doing"
-Route curved zig-zag arrows across center white gutter: 01 -> 02 -> 03 -> 04 -> 05 -> 06.
-VERBATIM SPELLING LOCK: "NOW I CAN DO ANYTHING", "SO WHAT'S WORTH DOING?", "Tom Greenaway", "26 Nov, 2026", "Bill Gates", "Gemini Neon", "Gemini Argon", "Antigravity", "Claude Code", "feature creep", "Paris in 3D", "les grandes lignes", "Race Condition", "Sydney", "Rio", "Zurich", "Warsaw", "Duet", "2019", "5 feet", "Steve Jobs", "Tim Cook", "100", "10-minute", "5 seconds", "not now", "prototype to throw away", "Focus is everything.", "tomgreenaway.com/blog/whats-worth-doing".
 ```
 
 ### Example D — Custom Overrides Pattern (`LAYOUT_CENTER_HUB` + Focus + Mascot Motif)

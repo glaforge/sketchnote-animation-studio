@@ -1,4 +1,19 @@
 #!/usr/bin/env python3
+
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 """Shared SVG watercolor filter builders, CLI options, and SVG DOM helpers."""
 
 from __future__ import annotations
@@ -122,8 +137,13 @@ def mask_bleed_pad_px(cfg: dict[str, Any]) -> float:
     return 10.0 + 18.0 * e
 
 
-def build_watercolor_filters(cfg: dict[str, Any]) -> tuple[ET.Element, ET.Element]:
-    """Build SVG <filter> elements (wc_fill_filter & wc_wet_edge) scaled for 1920x1080."""
+def build_watercolor_filters(
+    cfg: dict[str, Any],
+    canvas_size: tuple[int, int] = (1920, 1080),
+) -> tuple[ET.Element, ET.Element]:
+    """Build SVG <filter> elements (wc_fill_filter & wc_wet_edge) sized to canvas_size + 80px bleed pad."""
+    fw = str(int(canvas_size[0]) + 80)
+    fh = str(int(canvas_size[1]) + 80)
     w = max(0.0, min(1.0, float(cfg.get("wash", DEFAULT_WC_WASH)) / 100.0))
     e = max(0.0, min(1.0, float(cfg.get("exterior_bleed", DEFAULT_WC_BLEED)) / 100.0))
     i = max(0.0, min(1.0, float(cfg.get("interior_gaps", DEFAULT_WC_GAPS)) / 100.0))
@@ -156,8 +176,8 @@ def build_watercolor_filters(cfg: dict[str, Any]) -> tuple[ET.Element, ET.Elemen
             "filterUnits": "userSpaceOnUse",
             "x": "-40",
             "y": "-40",
-            "width": "2000",
-            "height": "1160",
+            "width": fw,
+            "height": fh,
             "color-interpolation-filters": "sRGB",
         },
     )
@@ -401,8 +421,8 @@ def build_watercolor_filters(cfg: dict[str, Any]) -> tuple[ET.Element, ET.Elemen
             "filterUnits": "userSpaceOnUse",
             "x": "-40",
             "y": "-40",
-            "width": "2000",
-            "height": "1160",
+            "width": fw,
+            "height": fh,
         },
     )
     ET.SubElement(
@@ -671,7 +691,7 @@ def apply_fill_style_to_svg(
             if child.get("id") in (WC_FILTER_ID, WC_WET_EDGE_ID):
                 defs.remove(child)
         if is_wc or always_embed_filters:
-            wc_filter, wet_edge = build_watercolor_filters(cfg)
+            wc_filter, wet_edge = build_watercolor_filters(cfg, canvas_size=(canvas_w, canvas_h))
             defs.insert(0, wet_edge)
             defs.insert(0, wc_filter)
 
